@@ -72,16 +72,17 @@ try{
     }
     assert.fail("page or map did not load");
   };
+  const coverReady=async()=>run('(()=>{const image=new Image();image.src=getComputedStyle(document.documentElement).getPropertyValue("--cover-art").trim().slice(5,-2);return image.decode().then(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));})()');
   await send("Page.navigate",{url:address});
   await loaded();
   assert(await run("map.complete && map.naturalWidth>0"));
   assert(await run('Object.keys(arts).every(id=>cardArtTiles[id])&&Object.keys(buffs).every(id=>cardArtTiles[id])'));
-  assert.equal(await run('document.querySelector("h1").textContent'),"山河问剑");
-  assert(await run('!$("lobby") && !("profile" in window) && options[0].textContent==="开始试炼"'));
+  assert.equal(await run('document.querySelector("h1").textContent'),"剑走偏锋");
+  assert(await run('!$("lobby") && !("profile" in window) && options[0].firstChild.textContent==="开始游戏"&&options.length===3&&options[1].disabled'));
   const titleShot=await send("Page.captureScreenshot",{format:"png"});
   writeFileSync("work/title-preview.png",Buffer.from(titleShot.data,"base64"));
   await run('options[0].click()');
-  assert(await run('game.mode==="school" && options.length===3 && options.map(o=>o.firstChild.textContent.slice(4)).join(",")==="藏峰,破军,毒王"'));
+  assert(await run('game.mode==="school" && options.length===3 && options.map(o=>o.firstChild.textContent).join(",")==="藏锋,血战,蚀骨"'));
   assert(await run('options.every(b=>b.querySelector(".schoolPortrait"))'));
   assert.deepEqual(await run('options.map(b=>b.querySelector(".cardSchoolBonus").textContent)'),[
     "攻击伤害 +5%","吸血 5%","对首领和精英伤害 +5%"
@@ -228,7 +229,7 @@ try{
   assert(await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"d"})); const xStart=game.hero.x; update(.03); window.dispatchEvent(new KeyboardEvent("keyup",{key:"d"})); game.hero.x>xStart'));
   assert(await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:" "})); game.hero.dash>0 && game.hero.cd>0'));
   assert(await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"})); game.mode==="pause"'));
-  assert(await run('!$("pauseBook").hidden&&$("bookName").textContent.includes("藏峰剑诀")&&$("bookGroups").querySelectorAll("button").length===7'));
+  assert(await run('!$("pauseBook").hidden&&$("bookName").textContent.includes("藏锋剑诀")&&$("bookGroups").querySelectorAll("button").length===7'));
   await run('$("bookGroups").querySelector("[data-art=ultimate]").click()');
   assert(await run('$("bookName").textContent==="一剑断山河"&&$("bookStage").textContent.includes("60 秒")'));
   assert(await run('$("bookDescription").textContent.includes("20% 最大气血")'));
@@ -289,9 +290,9 @@ try{
     Object.assign(enemy,{x:h.x+120,y:h.y,hp:400,max:400});
     h.hp=50;
     hit(enemy,100,0,0,true);
-    if(enemy.hp!==300||h.hp!==55)return false;
+    if(enemy.hp!==300||Math.abs(h.hp-50.575)>1e-8)return false;
     enemy.hp=5;hit(enemy,100,0,0,true);
-    if(h.hp!==55.25)return false;
+    if(Math.abs(h.hp-50.575)>1e-8)return false;
     start(true);options[2].click();resume();game.units=[];
     for(const kind of ["sword","elite","boss"]){
       spawn(kind);Object.assign(game.units.at(-1),{x:game.hero.x+130,y:game.hero.y,hp:900,max:900});
@@ -299,6 +300,43 @@ try{
     for(const target of game.units)hit(target,100,0,0,true);
     return game.units[0].hp===800&&game.units[1].hp===795&&game.units[2].hp===795;
   })()`));
+  await run(`(()=>{
+    const check=(value,label)=>{if(!value)throw Error(label);};
+    start();resume();game.school="charge";game.wave=4;game.units=[];
+    const h=game.hero;h.max=200;h.hp=50;game.time=10.1;game.buffRanks.healing=1;
+    const target=kind=>{spawn(kind);const e=game.units.at(-1);Object.assign(e,{x:h.x+100,y:h.y,hp:1000,max:1000});return e;};
+    const a=target("sword"),b=target("sword");
+    hit(a,100,0,0,true);check(Math.abs(h.hp-51)<1e-8,"leech cap includes healing bonuses");
+    hit(b,100,0,0,true);hit(a,100,0,0,true,false,true);
+    check(Math.abs(h.hp-51)<1e-8,"all enemies and damage sources share one leech budget");
+    game.time=10.99;h.hp=30;hit(a,100,0,0,true);check(h.hp===30,"budget persists within the second");
+    game.time=11;hit(a,100,0,0,true);check(Math.abs(h.hp-31)<1e-8,"new second refills budget");
+    healHero(10);check(Math.abs(h.hp-42.7)<1e-8,"ordinary healing is outside leech cap");
+    hit(b,100,0,0,true);check(Math.abs(h.hp-42.7)<1e-8,"ordinary healing does not refresh leech budget");
+    game.time=12.1;h.hp=199.9;hit(a,100,0,0,true);
+    check(h.hp===200&&Math.abs(h.leechUsed-1)<1e-8,"overheal consumes settlement budget");
+    h.hp=100;hit(b,100,0,0,true);check(h.hp===100,"no second heal after overheal used budget");
+    h.max=300;h.hp=50;hit(a,100,0,0,true);check(Math.abs(h.hp-50.5)<1e-8,"cap follows current max health");
+    delete h.leechWindow;delete h.leechUsed;h.max=200;h.hp=50;game.time=13.1;
+    hit(b,100,0,0,true);check(Math.abs(h.hp-51)<1e-8,"old checkpoints without budget fields remain valid");
+    h.hp=h.max;game.units=[];
+    const boss=target("boss"),elite=target("elite"),mob=target("sword");
+    for(const e of [boss,elite,mob])hit(e,100,0,0,true);
+    check(boss.hp===900&&elite.hp===900&&mob.hp===900,"charge has no innate boss damage bonus");
+    game.units=[boss];boss.hp=boss.max;h.ultimateReadyAt=0;castUltimate();
+    check(boss.hp===800,"ultimate still removes fixed twenty percent");
+    start();resume();game.school="venom";game.wave=4;game.units=[];
+    const v=game.hero;game.blade=100;game.draftAt=1000;v.inv=1000;
+    for(let i=0;i<3;i++){spawn("sword");Object.assign(game.units.at(-1),{x:v.x+100+i*55,y:v.y,hp:1000,max:1000,speed:0});}
+    slash();const shot=game.qi.find(q=>q.style?.main);
+    check(shot.pierces===2,"venom starts with two pierces");
+    for(let i=0;i<40;i++)qiTick(.01);
+    check(game.units[0].hp<1000&&game.units[1].hp<1000&&game.units[2].hp===1000,"real projectile damages exactly two aligned targets");
+    check(game.units[0].poison&&game.units[1].poison,"both pierced targets receive poison");
+    game.buffRanks.qiPierce=1;slash();check(game.qi.at(-1).pierces===3,"pierce buff adds to new base value");
+    check(pauseEntries().battle.find(e=>e.id==="basic").detail.includes("两名"),"book describes new venom coverage");
+  })()`);
+  console.log("Balance patch passed: shared leech settlement, healing/overheal/max-HP/old-save boundaries, no innate boss damage bonus, fixed ultimate and real venom penetration.");
   for(const [index,style,title] of [[0,"hidden","一剑断山河"],[1,"charge","千军踏岳"],[2,"venom","万毒噬城"]]){
     const mode=JSON.stringify(style),name=JSON.stringify(title);
     assert.equal(await run(`(()=>{
@@ -320,6 +358,8 @@ try{
       if(game.mode!=="play"||game.kills!==10||boss.hp!==800||game.units.length!==2||!game.units.includes(outside)||
         fx.school!==${mode}||fx.endedBoss||h.ultimateReadyAt!==game.time+60||battleArtCount()!==1)
         return JSON.stringify([game.mode,game.kills,boss.hp,game.units.length,fx?.school,h.ultimateReadyAt,game.time]);
+      // Keep automatic attacks from killing the fixture boss while its screenshot is captured.
+      game.blade=1000;for(const id of Object.keys(h.artTimers))h.artTimers[id]=1000;
       fx.age=.29;draw();return true;
     })()`),true);
     const effectShot=await send("Page.captureScreenshot",{format:"png"});
@@ -348,8 +388,8 @@ try{
         applyVenom(victim);hit(victim,9999,0,0,true);
         check(!near.poison&&!schoolBuffAvailable("freshPoison"),"venom cannot spread before picking contagion");
       }
-      game.level=2;game.xp=game.need;level();
-      check(options[0].querySelector(".cardArt").dataset.illustration===key,"signature appears in a level draft");
+      game.draftState.sinceSignature=4;game.level=2;game.xp=game.need;level();
+      check(options[0].querySelector(".cardArt").dataset.illustration===key,"signature pity prevents indefinite drought");
       options[0].click();
       check(schoolHas(key)&&!schoolBuffAvailable(key),"signature learned and removed from future offers");
       if(id==="hidden"){
@@ -383,18 +423,16 @@ try{
       }
       const fusion=Object.keys(schoolArts).find(key=>schoolArts[key].school===id&&schoolArts[key].recipe);
       const parts=arts[fusion].recipe;
+      game.draftState.sinceSignature=4;
       game.xp=game.need;level();
       const first=options[0].querySelector(".cardArt").dataset.illustration;
       check(schoolBuffs[id][first]&&!schoolBuffs[id][first][4],"first level-offer passive supports basic form");
       options[0].click();
       check(schoolHas(first)&&battleArtCount()===1,"school passives use no combat slots");
-      for(let tries=0;tries<12&&!fusionReady(fusion);tries++){
-        game.xp=game.need;level();
-        const wanted=options.find(b=>parts.includes(b.querySelector(".cardArt")?.dataset.illustration));
-        const advancing=options.find(b=>b.querySelector(".cardArt")?.dataset.illustration===school().forms[h.swordForm]?.image);
-        (wanted??advancing??options[1]).click();
+      for(const part of parts)while(artRank(part)<2){
+        screen("level","武谱","材料三选一","请选择",[artCard(part),buffCard("edge"),buffCard("vitality")]);options[0].click();
       }
-      check(fusionReady(fusion),"normal draft assembles "+fusion);
+      check(fusionReady(fusion),"chosen material upgrades assemble "+fusion);
       pause();
       $("bookGroups").querySelector("[data-art=recipe-"+fusion+"]").click();
       check($("bookNote").textContent.includes("下一次")&&$("bookStage").querySelectorAll(".recipe-part.ready").length===2,"book shows ready fusion");
@@ -514,9 +552,10 @@ try{
     check(!swordFormCard(),"sword form is gated by level");
     const beforeSlots=battleArtCount();
     for(const [rank,required] of [[2,2],[3,4],[4,7],[5,10]]){
+      game.wave=rank===5?2:1;game.draftState.sinceForm=3;
       game.level=required-1;game.xp=game.need;
       level();
-      check(options.length===3&&options[2].textContent.includes("藏峰剑诀"),"sword upgrade is in the real draft "+rank);
+      check(options.length===3&&options[2].textContent.includes("藏锋剑诀"),"eligible sword upgrade appears through pity "+rank);
       game.qi=[];options[2].click();
       check(swordsman.swordForm===rank&&battleArtCount()===beforeSlots,"rank upgrades without using an art slot "+rank);
       check(game.qi.length>=2,"follow-up shot fires after learning rank "+rank);
@@ -653,7 +692,7 @@ try{
     game.hero.hp=game.hero.max;game.waveTime=120;
     for(let i=0;i<12;i++){game.pressure.kills=1000;samplePressure(6);}
     check(game.pressure.scale>1.1&&game.pressure.scale<=1.18,"strong clear rate ramps up gradually within cap");
-    check(Object.keys(buffs).length===37 && new Set(Object.values(artRarity)).size===6,"37 common buffs; all six grades in combat pool");
+    check(Object.keys(buffs).length===42 && new Set(Object.values(artRarity)).size===6,"42 common buffs; all six grades in combat pool");
     check(Object.keys(arts).every(id=>fxFamilies[artFx[id]])&&Object.keys(buffs).every(id=>fxFamilies[buffFx[id]]),"all arts and buffs have material effects");
     start();resume();game.units=[];game.xp=30;game.time=3;update(.05);
     check(game.mode==="play","opening does not interrupt the first hit");
@@ -682,7 +721,7 @@ try{
     artCard(available[0]).action();check(game.hero.arts[available[0]]===2,"existing attack still upgrades");
     artCard("heal").action();check(battleArtCount()===8&&game.hero.arts.heal===1,"support art outside cap");
     for(const id of Object.keys(buffs)){buffCard(id).action();buffCard(id).action();}
-    check(Object.values(game.buffRanks).length===37&&Object.values(game.buffRanks).every(n=>n===2),"all buff copies stack without consuming slots");
+    check(Object.values(game.buffRanks).length===42&&Object.values(game.buffRanks).every(n=>n===2),"all buff copies stack without consuming slots");
     check(game.hero.max===147&&game.rebirth===2&&battleArtCount()===8,"buffs actively modify stats at cap");
     game.hero.hp=1;game.hero.inv=0;game.hero.guard=0;hurt(100);
     check(game.rebirth===1&&game.hero.hp>1,"rebirth consumes one charge");
@@ -779,8 +818,39 @@ try{
   await send("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:2});
   await send("Emulation.setDeviceMetricsOverride",{width:844,height:390,screenWidth:844,screenHeight:390,
     deviceScaleFactor:1,mobile:true,screenOrientation:{type:"landscapePrimary",angle:90}});
+  await run('menu()');
+  assert(await run('options.map(b=>b.querySelector("strong").textContent).join(",")==="开始游戏,继续游戏,江湖录"&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
+  await coverReady();
+  const homeMobile=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/home-mobile-preview.png",Buffer.from(homeMobile.data,"base64"));
+  await run('globalThis.ledgerRecordBackup=JSON.stringify(achievementRecord);achievementRecord.unlocked.sword4=Date.now();achievementRecord.best.sword4=4;options[2].click()');
+  assert(await run('game.mode==="achievements"&&!layoutBlocked&&Math.abs(gameStage.getBoundingClientRect().height-innerHeight)<2'));
+  for(const style of ["hidden","charge","venom"]){
+    await run('$("badgeBook").querySelector(\'.ledgerTabs [data-school="'+style+'"]\').click()');
+    assert(await run('achievementSchool==="'+style+'"&&$("badgeBook").querySelectorAll(".badgeEntry").length===24&&$("badgeBook").querySelectorAll("[role=tab][aria-selected=true]").length===1'));
+    assert(await run('Array.from($("badgeCollection").querySelectorAll(".badgeEntry")).every(b=>!achievements[b.dataset.badge].school||achievements[b.dataset.badge].school==="'+style+'")'));
+    assert(await run('(()=>{const image=$("badgeDetail").querySelector("img").getBoundingClientRect(),art=$("badgeDetail").querySelector(".ledgerDetailArt").getBoundingClientRect(),name=$("badgeDetail").querySelector("h3").getBoundingClientRect();return image.bottom<=art.bottom+1&&image.bottom<=name.top&&image.top>=art.top-1;})()'));
+    const shot=await send("Page.captureScreenshot",{format:"png"});
+    writeFileSync("work/ledger-"+style+"-preview.png",Buffer.from(shot.data,"base64"));
+  }
+  await run('$("badgeBook").querySelector(\'.ledgerTabs [data-school="hidden"]\').click();$("badgeCollection").querySelector(\'[data-badge="sword4"]\').click()');
+  assert(await run('selectedAchievement==="sword4"&&!$("badgePin").disabled&&$("badgeDetail").textContent.includes("一道蓄势剑气")'));
+  await run('$("badgePin").click()');
+  assert(await run('achievementRecord.featured.includes("sword4")&&$("badgePin").textContent==="取消展示"'));
+  await run('$("badgePin").click()');
+  assert(await run('!achievementRecord.featured.includes("sword4")'));
+  await run('Object.assign(achievementRecord,JSON.parse(ledgerRecordBackup));achievementDirty=true;saveAchievements();menu()');
+  console.log("Landscape home and ledger passed: three entrances, touch bounds, school tabs/filtering, medal details, equip/remove.");
   await run('start(true)');
   await new Promise(ok=>setTimeout(ok,600));
+  await run('document.querySelectorAll(".schoolMore")[1].click()');
+  assert(await run('$("schoolDetail").open&&game.mode==="school"&&$("schoolDetailText").textContent.includes("打断蓄力")'));
+  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"1",code:"Digit1"});
+  assert(await run('game.mode==="school"'));
+  await run('$("schoolDetail").close()');
+  assert(await run('!$("hint").textContent.includes("按 1")&&options.every(b=>b.querySelector(".cardDetail").textContent.length<40)'));
+  const mobileSchoolShot=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/mobile-schools-preview.png",Buffer.from(mobileSchoolShot.data,"base64"));
   assert(await run('options.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})'));
   const poisonOption=await run('(()=>{const r=options[2].getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};})()');
   await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{...poisonOption,id:1}]});
@@ -831,6 +901,16 @@ try{
   assert(await run('layoutBlocked&&$("hud").inert&&$("touch").hidden'));
   await rotate(568,256,"landscapePrimary",90);
   assert(await run('game.mode==="play"&&!layoutBlocked&&!$("hud").inert&&$("touch").getBoundingClientRect().height>=44'));
+  await run('menu()');
+  assert(await run('options.length===3&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
+  await coverReady();
+  const narrowHome=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/home-narrow-preview.png",Buffer.from(narrowHome.data,"base64"));
+  await run('options[2].click()');
+  assert(await run('Array.from($("badgeBook").querySelectorAll(".ledgerTabs button,#badgeDetail")).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
+  assert(await run('Array.from($("badgeBook").querySelectorAll(".ledgerTabs button")).every(b=>b.getBoundingClientRect().bottom<=$("badgeBook").getBoundingClientRect().bottom+1)&&$("badgePin").getBoundingClientRect().bottom<=$("badgeDetail").getBoundingClientRect().bottom'));
+  const narrowLedger=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/ledger-narrow-preview.png",Buffer.from(narrowLedger.data,"base64"));
   await run('start(true)');
   await new Promise(ok=>setTimeout(ok,650));
   const narrowChoiceBounds=await run('({height:innerHeight,mode:game.mode,box:gameStage.getBoundingClientRect().toJSON(),cards:options.map(b=>b.getBoundingClientRect().toJSON())})');
@@ -842,7 +922,10 @@ try{
     const original=["wind","rain","thunder","swords","frost","fire","dragon"];
     const keys=JSON.stringify(original);
     assert(await run('start();resume();game.units=[];directEnemies=()=>{};game.hero.inv=1000;for(const id of '+keys+')artCard(id).action();Object.keys(game.hero.arts).length===7'));
-    await new Promise(ok=>setTimeout(ok,1060));
+    for(let i=0;i<60;i++){
+      if(await run(keys+'.every(id=>game.hero.artTimers[id]===0 && $("cooldown-"+id).textContent.includes("等待敌人"))'))break;
+      await new Promise(ok=>setTimeout(ok,100));
+    }
     assert(await run(keys+'.every(id=>game.hero.artTimers[id]===0 && $("cooldown-"+id).textContent.includes("等待敌人"))'));
     await run('spawn("boss");Object.assign(game.units[0],{x:game.hero.x+140,y:game.hero.y,hp:20000,max:20000,speed:0});globalThis.firstCast={...game.hero.artCue};');
     await new Promise(ok=>setTimeout(ok,300));
@@ -862,9 +945,9 @@ try{
   await run(`(()=>{
     Object.assign(achievementRecord,{unlocked:{},best:{},schools:{},featured:[]});
     achievementDirty=true;saveAchievements();menu();
-    options[1].click();
+    options[2].click();
   })()`);
-  assert(await run('game.mode==="achievements"&&$("badgeBook").querySelectorAll(".badgeEntry.locked").length===30'));
+  assert(await run('game.mode==="achievements"&&$("badgeBook").querySelectorAll(".badgeEntry.locked").length===24&&$("badgeBook").querySelectorAll("[role=tab]").length===3'));
   const badgeBookShot=await send("Page.captureScreenshot",{format:"png"});
   writeFileSync("work/badge-book-preview.png",Buffer.from(badgeBookShot.data,"base64"));
   assert(await run(`(()=>{
@@ -884,11 +967,13 @@ try{
   assert(await run(`(()=>{
     finish(false);
     if($("runBadges").hidden||$("runBadges").querySelectorAll(".badgeEntry").length!==2)return false;
-    menu();options[1].click();
+    menu();options[2].click();
     $("badgeBook").querySelector('[data-badge="begin"]').click();
+    $("badgePin").click();
     $("badgeBook").querySelector('[aria-pressed][data-badge="kills100"]').click();
+    $("badgePin").click();
     menu();
-    return $("featuredBadges").textContent.includes("初入江湖")&&achievementRecord.featured.length===2;
+    return $("featuredBadges").querySelector('button[aria-label*="初入江湖"]')&&achievementRecord.featured.length===2;
   })()`));
   await send("Page.reload");
   await loaded();
@@ -909,6 +994,114 @@ try{
     for(const fusion of ["dividePeak","openRanks","guCity"]){start();resume();achievementFusion(fusion);}
     return achievementRecord.unlocked.firstFusion&&achievementRecord.unlocked.threeSchools;
   })()`));
+  await run(`(()=>{
+    const check=(value,label)=>{if(!value)throw Error(label);};
+    const ids=["battleTempo","openingStrike","lastStand","steadyGuard","dashHeal"];
+    for(const style of Object.keys(schools)){
+      start();resume();game.school=style;game.level=6;
+      const originalPick=pickWeighted;
+      try{
+        for(const id of ids){
+          pickWeighted=pool=>pool.find(item=>item.illustration===id)||pool[0];
+          check(draftChoices().some(c=>c.illustration===id),style+" can draft "+id);
+          check(cardArtTiles[id]&&buffFx[id],"new buff has art and effects "+id);
+        }
+      }finally{pickWeighted=originalPick;}
+    }
+    start();resume();game.school="venom";game.units=[];
+    const h=game.hero;
+    equipArt("wind",1);
+    buffCard("battleTempo").action();
+    const normal=attackSpeed(),interval=artInterval("wind");
+    game.chain=10;game.chainTime=1;
+    check(attackSpeed()>normal&&artInterval("wind")<interval,"battle tempo accelerates automatic arts");
+    const once=attackSpeed();buffCard("battleTempo").action();
+    check(attackSpeed()>once&&attackSpeed()-once<once-normal,"tempo stacks with diminishing returns");
+    game.chainTime=0;check(attackSpeed()===normal,"tempo expires with chain timer");
+    game.chain=9;game.chainTime=1;check(attackSpeed()===normal,"nine kills cannot trigger tempo");
+    spawn("sword");const e=game.units[0];
+    Object.assign(e,{x:h.x+110,y:h.y,max:1000,hp:1000});
+    buffCard("openingStrike").action();hit(e,100,0,0,true);
+    check(Math.abs(e.hp-882)<1e-8,"opening strike boosts high health damage");
+    e.hp=800;hit(e,100,0,0,true);check(Math.abs(e.hp-682)<1e-8,"80 percent boundary applies");
+    e.hp=799;hit(e,100,0,0,true);check(e.hp===699,"opening strike stops below threshold");
+    buffCard("lastStand").action();h.hp=h.max*.35;e.hp=500;hit(e,100,0,0,true);
+    check(e.hp===380,"last stand triggers at low health threshold");
+    h.hp=h.max*.36;e.hp=500;hit(e,100,0,0,true);check(e.hp===400,"last stand inactive above threshold");
+    buffCard("steadyGuard").action();h.hp=h.max*.8;h.inv=0;const highHp=h.hp;hurt(10);
+    check(Math.abs(highHp-h.hp-10/1.12)<1e-8,"steady guard reduces high health damage");
+    h.hp=h.max*.79;h.inv=0;const lowHp=h.hp;hurt(10);
+    check(Math.abs(lowHp-h.hp-10)<1e-8,"steady guard stops below threshold");
+    game.units=[];h.arts={};h.artTimers={};game.draftAt=1000;h.inv=100;
+    buffCard("dashHeal").action();h.hp=50;
+    const endDash=()=>{h.dash=.005;h.dashStart={x:h.x,y:h.y};update(.01);};
+    endDash();check(h.hp===52,"dash heal triggers on actual dash end");
+    endDash();check(h.hp===52,"dash heal respects six second cooldown");
+    game.time=h.dashHealReadyAt;game.buffRanks.healing=1;endDash();
+    check(Math.abs(h.hp-54.34)<1e-8,"dash heal benefits from healing bonuses");
+    game.buffRanks.dashHeal=20;game.time=h.dashHealReadyAt;const before=h.hp;endDash();
+    check(Math.abs(h.hp-before-12*1.17)<1e-8,"dash heal base recovery capped at twelve");
+    h.hp=h.max;game.time=h.dashHealReadyAt;const readyAt=h.dashHealReadyAt;endDash();
+    check(h.hp===h.max&&h.dashHealReadyAt===readyAt,"full health does not consume dash heal");
+    for(const id of ids)check(pauseEntries().gains.some(c=>c.id===id&&c.note.includes("层")),"book displays "+id);
+    screen("level","公共增益","新增武学","所有流派均可领悟。",[buffCard("battleTempo"),buffCard("openingStrike"),buffCard("dashHeal")]);
+  })()`);
+  await new Promise(ok=>setTimeout(ok,700));
+  const newBuffShot=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/new-buffs-preview.png",Buffer.from(newBuffShot.data,"base64"));
+  console.log("New common buffs passed: three-school draft access, tempo and stack/expiry, health thresholds, dash healing cooldown/cap/bonuses, book and art.");
+  // Checkpoint contract: restore the wave start, preserve builds and Sets, clear on conclusion.
+  await run('start(true);options[2].click();options[0].click();equipArt("wind",2);game.consumedArts.add("rain");game.achievementRun.fusions.add("windRain");game.hero.hp=87;game.time=192;game.waveTime=179;advanceWave();pause()');
+  assert(await run('readCheckpoint().state.wave===2&&readCheckpoint().state.hero.hp===87'));
+  await run('resume();update(.03);game.hero.hp=50');
+  assert.equal(await run('readCheckpoint().state.hero.hp'),87);
+  await send("Page.reload");await loaded();
+  assert(await run('game.mode==="menu"&&!options[1].disabled&&options[1].textContent.includes("第 2 波")'));
+  await run('options[1].click()');
+  assert(await run('game.mode==="pause"&&game.wave===2&&game.waveTime===0&&game.school==="venom"&&game.hero.hp===87&&game.hero.arts.wind===2&&game.consumedArts.has("rain")&&game.achievementRun.fusions.has("windRain")'));
+  const continueShot=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/continue-preview.png",Buffer.from(continueShot.data,"base64"));
+  await run('resume();update(.02);draw(0)');
+  assert(await run('game.mode==="play"&&game.waveTime>0&&game.hero.hp>0'));
+  await run('finish(false);menu()');
+  assert(await run('!readCheckpoint()&&options[1].disabled'));
+  await run('start();equipArt("wind",1);resume();finish(true)');
+  assert(await run('!readCheckpoint()'));
+  await run('localStorage.setItem(checkpointKey,"{broken");menu()');
+  assert(await run('game.mode==="menu"&&!readCheckpoint()'));
+  await run('localStorage.removeItem(checkpointKey)');
+  await run('globalThis.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error("storage unavailable")};start();equipArt("wind",1);resume();hud()');
+  assert(await run('checkpointError&&!$("checkpointStatus").hidden&&game.mode==="play"'));
+  await run('Storage.prototype.setItem=originalSetItem;finish(false);menu()');
+  console.log("Checkpoint passed: reload, wave-start rollback, build and Set restoration, win/loss cleanup, corrupt-save fallback. Mobile details passed.");
+  for(const [style,part] of [["hidden","sheathe"],["charge","mountainBreak"],["venom","fangBlade"]]){
+    await run('start();resume();game.school="'+style+'";screen("level","流派武学","专属武学","请选择",[artCard("'+part+'"),schoolBuffCard(schoolSignature[game.school]),artCard("wind")])');
+    assert(await run('options[0].dataset.school==="'+style+'"&&options[1].dataset.school==="'+style+'"&&!options[2].dataset.school&&options[0].querySelector(".quality").textContent.includes("专属")'));
+    await new Promise(ok=>setTimeout(ok,700));
+    const styleShot=await send("Page.captureScreenshot",{format:"png"});
+    writeFileSync("work/exclusive-"+style+"-preview.png",Buffer.from(styleShot.data,"base64"));
+    await run('options[0].click();pause()');
+    assert(await run('$("bookGroups").querySelector(\'[data-art="'+part+'"]\').dataset.school==="'+style+'"'));
+  }
+  await run(`(()=>{
+    start();resume();game.level=5;game.wave=1;
+    delete game.draftState;
+    const original=Math.random;Math.random=()=>.99999;
+    try{
+      for(let i=0;i<30;i++){
+        const picks=draftChoices();
+        if(picks.length!==3||new Set(picks.map(offerKey)).size!==3||picks.some(c=>c.rarity>3))throw Error("draft pack constraints");
+        const s=game.draftState;
+        if(s.sinceSchool>3||s.sinceSignature>4||s.sinceForm>3||s.sinceRare>5)throw Error("draft pity bounds");
+      }
+    }finally{Math.random=original;}
+    if(!Number.isFinite(game.draftState.draws)||game.draftState.recent.length!==2)throw Error("old-save draft initialization");
+    game.units=[];spawn("sword",null,[game.hero.x+350,game.hero.y]);
+    if(Math.abs(game.units[0].xp-1/swarmDensity)>1e-8)throw Error("swarm XP budget");
+    game.units=[];spawn("sword",0);
+    if(game.units[0].xp!==1||enemyLimit(0)<18||enemyLimit(180)>220)throw Error("opener XP and live limits");
+  })()`);
+  console.log("Director passed: three-school exclusive colors, unique weighted drafts, rarity and drought bounds, old-save history initialization, swarm XP and live limits.");
   assert.deepEqual(errors,[]);
   console.log("Chrome passed: original Pixelfx tornado frames, moving wind, branching cracks, rain, touch and camera.");
 }finally{ws?.close();server?.close();chrome.kill();}

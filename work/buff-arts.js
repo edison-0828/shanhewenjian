@@ -41,9 +41,14 @@ const buffs={
   dashPickup:["归尘",1,150,"轻功结束时吸引落点附近的修为，叠加后范围扩大。","steps","wind"],
   targetReach:["望敌",1,.18,"远程战斗武学从更远处锁定目标。","tendon","blade"],
   flightReach:["长势",1,.19,"飞刀、飞剑、墨龙等飞行武学的实际射程提高。","cloudArrow","blade"],
-  swordSize:["剑势展开",2,.18,"基础剑气变宽，破军的横扫也会扩大。","qiWidth","blade"],
+  swordSize:["剑势展开",2,.18,"基础剑气变宽，血战的横扫也会扩大。","qiWidth","blade"],
   impactSize:["余势",2,.18,"扩大落点爆炸、震地与溅射的范围。","rocks","earth"],
-  attackSpeed:["疾攻诀",1,.15,"基础剑法和自动战斗武学出手更快。重复叠加时收益递减。","qiRate","wind"]
+  attackSpeed:["疾攻诀",1,.15,"基础剑法和自动战斗武学出手更快。重复叠加时收益递减。","qiRate","wind"],
+  battleTempo:["战意诀",2,.12,"保持 10 连斩时，基础剑法和自动战斗武学攻速提高；断连后失效，叠加收益递减。","qiRate","wind"],
+  openingStrike:["破势诀",1,.18,"对气血不低于 80% 的敌人伤害 +18%。每层再提高 18%。","execution","blade"],
+  lastStand:["背水诀",2,.2,"自身气血不高于 35% 时，剑法与自动武学伤害 +20%。每层再提高 20%。","edge","gold"],
+  steadyGuard:["定心诀",1,.12,"自身气血不低于 80% 时获得额外减伤，叠加收益递减。","armor","earth"],
+  dashHeal:["回气诀",2,2,"轻功结束时回复 2 点气血，每 6 秒触发一次。每层多回复 2 点，最多 12 点；受治疗加成影响。","healing","spirit"]
 };
 function stat(id){
   const copies=game.buffRanks[id]||0;
@@ -61,7 +66,16 @@ function battleArtCount(){
   return Object.keys(game.hero.arts).filter(battleArt).length;
 }
 function attackSpeed(){
-  return 1+softBuff("attackSpeed",.55);
+  return 1+softBuff("attackSpeed",.55)+(game.chain>=10&&game.chainTime>0?softBuff("battleTempo",.5):0);
+}
+function commonBuffStatus(id){
+  const h=game.hero;
+  if(id==="battleTempo")return game.chain>=10&&game.chainTime>0?"战意生效 · 攻速 +"+(100*softBuff(id,.5)).toFixed(1)+"%":"待触发 · 保持 10 连斩";
+  if(id==="openingStrike")return "对高气血目标增伤 +"+Math.round(stat(id)*100)+"%";
+  if(id==="lastStand")return (h.hp<=h.max*.35?"背水生效":"待触发 · 气血不高于 35%")+" · 增伤 +"+Math.round(stat(id)*100)+"%";
+  if(id==="steadyGuard")return h.hp>=h.max*.8?"定心生效 · 额外减伤中":"待触发 · 气血不低于 80%";
+  if(id==="dashHeal")return "每次基础回复 "+Math.min(12,stat(id))+" · "+((h.dashHealReadyAt??0)>game.time?"回气冷却 "+Math.ceil(h.dashHealReadyAt-game.time)+" 秒":"回气就绪");
+  return "";
 }
 const buffFeedback={
   pickup:()=>["拾取距离",stat("pickup"),""],
@@ -69,7 +83,8 @@ const buffFeedback={
   qiRange:()=>["射程属性",stat("qiRange"),""],
   qiPower:()=>["基础剑法伤害",100*stat("qiPower"),"%"],
   swordSize:()=>["基础剑法大小",100*softBuff("swordSize",.55),"%"],
-  attackSpeed:()=>["攻速",100*(attackSpeed()-1),"%"]
+  attackSpeed:()=>["攻速",100*(attackSpeed()-1),"%"],
+  battleTempo:()=>["连斩攻速加成",100*softBuff("battleTempo",.5),"%"]
 };
 function artAvailable(id){
   return artRank(id)<3;
@@ -79,9 +94,10 @@ function buffCard(id){
   const rank=(game.buffRanks[id]||0)+1;
   return card(name+" · "+rank+" 层",detail,(after=()=>{})=>{
     const feedback=buffFeedback[id],previous=feedback?.()[1]??0;
-    const oldSpeed=id==="attackSpeed"?attackSpeed():1;
+    const speedBuff=id==="attackSpeed"||id==="battleTempo";
+    const oldSpeed=speedBuff?attackSpeed():1;
     game.buffRanks[id]=rank;
-    if(id==="attackSpeed"){
+    if(speedBuff){
       const ratio=oldSpeed/attackSpeed(),h=game.hero;
       game.blade*=ratio;
       for(const key of Object.keys(h.artTimers))if(battleArt(key)&&!arts[key].dash)h.artTimers[key]*=ratio;

@@ -1,4 +1,5 @@
 const pressureSampleSeconds=6;
+const swarmDensity=1.6;
 const bossHealth=[1390,2140,2900,3810,4710,5590,6410,7260,8110,8990];
 const firstWaveBeats=[
   {at:0,label:"起手 · 剑试群敌",rate:.98,shield:0,bow:0},
@@ -204,7 +205,11 @@ function samplePressure(dt){
 function spawnRate(seconds,wave=1){
   const progress=clamp(seconds/waveLength,0,1);
   const opener=(wave===1?.87:1)*(waveBeat(seconds,wave)?.rate??1);
-  return (.62+2.75*(1-Math.exp(-seconds/54))+6.65*Math.pow(progress,1.55))*opener*(1+(wave-1)*.048);
+  return swarmDensity*(.62+2.75*(1-Math.exp(-seconds/54))+6.65*Math.pow(progress,1.55))*opener*(1+(wave-1)*.048);
+}
+function enemyLimit(seconds=game.waveTime){
+  if(game.boss)return 26+game.wave;
+  return Math.min(lowFx?180:220,18+Math.round((115*seconds/waveLength+(game.wave-1)*8)*game.pressure.scale));
 }
 function bossStartingHealth(wave){
   let power=0;

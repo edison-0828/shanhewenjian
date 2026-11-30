@@ -17,7 +17,7 @@ function pauseEntries(){
     const remaining=ultimateRemaining();
     battle.push({id:"ultimate",image:signature.image||"swords",name:signature.name,rarity:5,badge:"必杀",kind:style.name+"主动",
       detail:signature.description+" 秒杀画面内的小怪和精英，对首领扣除 "+Math.round(ultimateBossFraction*100)+"% 最大气血。",
-      stage:"按 Q 或点击战场右下的必杀按钮。冷却 "+signature.cooldown+" 秒。",
+      stage:(touchViewport.matches?"点战场右下的必杀按钮。":"按 Q 或点击战场右下的必杀按钮。")+"冷却 "+signature.cooldown+" 秒。",
       note:(remaining>0?"剩余 "+Math.ceil(remaining)+" 秒。":"已就绪。")+" 职业必杀独立于 8 个战斗武学槽。"});
   }
   const gains=[],shelf=[];
@@ -35,7 +35,7 @@ function pauseEntries(){
   for(const [id,rank] of Object.entries(game.buffRanks)){
     const [name,rarity,,detail]=buffs[id];
     gains.push({id,image:id,name,rarity,badge:rank+"层",kind:"增益",detail,
-      note:"当前已叠加 "+rank+" 层。"});
+      note:"当前已叠加 "+rank+" 层。"+(commonBuffStatus(id)?" "+commonBuffStatus(id):"")});
   }
   for(const id of Object.keys(game.schoolBuffs)){
     const [name,rarity,detail]=schoolBuffs[game.school][id];
@@ -64,8 +64,11 @@ function showPauseBook(){
   const select=(entry,icon)=>{
     for(const button of controls)button.setAttribute("aria-pressed",String(button===icon));
     detail.style.setProperty("--icon-grade",gradeColors[entry.rarity]);
+    const owner=exclusiveSchool(entry.id);
+    detail.dataset.school=owner||"";
+    detail.style.setProperty("--school-edge",owner?schools[owner].color:gradeColors[entry.rarity]);
     $("bookLargeIcon").replaceChildren(createArtImage(entry.image));
-    $("bookGrade").textContent=rarityNames[entry.rarity]+" · "+entry.kind+" · "+entry.badge;
+    $("bookGrade").textContent=rarityNames[entry.rarity]+" · "+(owner?schools[owner].name+"专属 · ":"")+entry.kind+" · "+entry.badge;
     $("bookName").textContent=entry.name;
     $("bookDescription").textContent=entry.detail;
     const stage=$("bookStage");
@@ -89,6 +92,8 @@ function showPauseBook(){
     for(const item of group){
       const button=document.createElement("button");button.type="button";button.className="skillIcon";
       button.style.setProperty("--icon-grade",gradeColors[item.rarity]);
+      const owner=exclusiveSchool(item.id);
+      if(owner){button.dataset.school=owner;button.style.setProperty("--school-edge",schools[owner].color);}
       button.dataset.art=item.id;
       button.setAttribute("aria-label",item.name+"，"+item.badge);
       button.title=item.name;

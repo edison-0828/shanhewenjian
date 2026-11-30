@@ -17,10 +17,10 @@ const achievementGroups=[
   ]],
   ["三派绝技",[
     ["sword4","藏锋出鞘","铜","一道蓄势剑气贯穿至少 4 名敌人",4,"sheath","hidden"],
-    ["bleed30","血落成线","银","藏峰单局以流血伤害击败 30 名敌人",30,"blood","hidden"],
+    ["bleed30","血落成线","银","藏锋单局以流血伤害击败 30 名敌人",30,"blood","hidden"],
     ["returnCut","一线断岳","金","同一道「一线断岳」在去程和回程都命中敌人",1,"peaks","hidden"],
     ["rush5","踏阵而入","铜","一次轻功重斩命中至少 5 名敌人",5,"boot","charge"],
-    ["leech100","刀口夺生","银","破军单局靠吸血实际回复 100 点气血",100,"lifeBlade","charge"],
+    ["leech100","刀口夺生","银","血战单局靠吸血实际回复 100 点气血",100,"lifeBlade","charge"],
     ["finish20","斩旗收阵","金","单局斩杀 20 名敌人，其中至少 1 名精英",20,"fallenFlag","charge"],
     ["poison5","初试蛇息","铜","给同一名敌人叠满 5 层毒",5,"snake","venom"],
     ["spread10","一传十","银","一条传染链传到 10 名不同敌人",10,"roots","venom"],
@@ -68,7 +68,7 @@ function achievementProgress(id,value,eligible=true){
     achievementRecord.best[id]=progress;achievementDirty=true;
   }
   if(!eligible||value<badge.goal)return;
-  achievementRecord.unlocked[id]=true;
+  achievementRecord.unlocked[id]=Date.now();
   const run=game.achievementRun;
   run.newBadges.push(id);run.queue.push(id);achievementDirty=true;saveAchievements();
 }
@@ -148,9 +148,9 @@ function makeBadge(id){
   icon.alt="";
   if(!badgeArt.has(id)){
     const badge=achievements[id],canvas=document.createElement("canvas");
-    canvas.width=canvas.height=144;
+    canvas.width=canvas.height=240;
     const c=canvas.getContext("2d");
-    c.translate(72,72);c.scale(1.37,1.37);
+    c.translate(120,120);c.scale(2.28,2.28);
     const [light,metal,dark]=badgePaint[badge.grade],gold=badge.grade==="金",silver=badge.grade==="银";
     const edges=gold?12:silver?8:6;
     const rim=c.createLinearGradient(-40,-45,30,50);
@@ -158,11 +158,17 @@ function makeBadge(id){
     c.shadowColor="#070e0e";c.shadowBlur=5;
     badgePath(c,47,edges,-Math.PI/2);c.fillStyle=rim;c.fill();
     c.shadowBlur=0;
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12-Math.PI/2;
+      c.beginPath();c.arc(Math.cos(a)*43,Math.sin(a)*43,1.15,0,TAU);
+      c.fillStyle=i%2?dark:light;c.fill();
+    }
     const ink={hidden:"#294447",charge:"#582d27",venom:"#25452b"}[badge.school]||dark;
     const face=c.createRadialGradient(-15,-15,2,0,0,46);
     face.addColorStop(0,ink);face.addColorStop(1,"#182723");
     badgePath(c,39,edges,-Math.PI/2);c.fillStyle=face;c.fill();
     c.strokeStyle=light;c.lineWidth=1.5;c.stroke();
+    c.beginPath();c.arc(0,0,33,0,TAU);c.strokeStyle=metal;c.globalAlpha=.38;c.lineWidth=.6;c.stroke();c.globalAlpha=1;
     c.save();c.clip();
     let seed=307;
     for(let i=0;i<190;i++){
@@ -191,53 +197,95 @@ function makeBadge(id){
   }
   icon.src=badgeArt.get(id);return icon;
 }
+let achievementSchool="hidden",selectedAchievement="sword4";
 function achievementEntry(id,featured=false){
   const badge=achievements[id],unlocked=!!achievementRecord.unlocked[id];
   const entry=document.createElement("button");
   entry.type="button";entry.className="badgeEntry"+(unlocked?"":" locked");
   const selected=achievementRecord.featured.includes(id);
-  if(featured&&unlocked)entry.setAttribute("aria-pressed",String(selected));
-  else entry.disabled=true;
+  if(unlocked)entry.setAttribute("aria-pressed",String(selected));
+  entry.dataset.grade=badge.grade;
+  entry.setAttribute("aria-label",badge.name+" · "+(unlocked?"已获得":"未获得")+" · 查看详情");
+  entry.setAttribute("aria-current",String(id===selectedAchievement));
   const text=document.createElement("span"),name=document.createElement("strong"),detail=document.createElement("small");
-  name.textContent=badge.name+" · "+badge.grade;
+  name.textContent=badge.name;
   const progress=achievementRecord.best[id]??0;
-  detail.textContent=badge.detail+(unlocked?"":badge.goal>1?" · "+Math.floor(progress)+" / "+badge.goal:"");
+  detail.textContent=featured?badge.grade+"章 · "+(unlocked?selected?"已展示":"已获得":"未获得"):
+    badge.detail+(unlocked?"":badge.goal>1?" · "+Math.floor(progress)+" / "+badge.goal:"");
   text.append(name,detail);entry.append(makeBadge(id),text);
-  if(featured&&unlocked)entry.addEventListener("click",()=>{
-    const pins=achievementRecord.featured;
-    if(pins.includes(id))pins.splice(pins.indexOf(id),1);
-    else{
-      if(pins.length>=3)pins.shift();
-      pins.push(id);
+  entry.addEventListener("click",()=>{
+    selectedAchievement=id;
+    if(game.mode!=="achievements"){
+      achievementSchool=badge.school||achievementSchool;openAchievementBook();return;
     }
-    achievementDirty=true;saveAchievements();showAchievementBook();
-    $("badgeBook").querySelector("[aria-pressed][data-badge="+id+"]")?.focus({preventScroll:true});
+    for(const button of $("badgeBook").querySelectorAll(".badgeEntry"))button.setAttribute("aria-current",String(button.dataset.badge===id));
+    showAchievementDetail();
   });
   entry.dataset.badge=id;
   return entry;
 }
 function showAchievementBook(){
-  const book=$("badgeBook"),scroll=book.scrollTop;
+  const book=$("badgeBook"),scroll=$("badgeCollection")?.scrollTop||0;
   book.replaceChildren();
-  const featured=document.createElement("section"),heading=document.createElement("h3");
-  heading.textContent="展示徽章 "+achievementRecord.featured.length+" / 3";featured.append(heading);
-  if(achievementRecord.featured.length){
-    const pins=document.createElement("div");pins.className="badgeGrid";
-    for(const id of achievementRecord.featured)pins.append(achievementEntry(id));
-    featured.append(pins);
+  book.dataset.school=achievementSchool;
+  const tabs=document.createElement("nav");tabs.className="ledgerTabs";tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","选择流派");
+  const collection=document.createElement("div");collection.id="badgeCollection";collection.setAttribute("role","tabpanel");collection.setAttribute("aria-label",schools[achievementSchool].name+"徽章与江湖通录");
+  for(const [id,style] of Object.entries(schools)){
+    const tab=document.createElement("button");tab.type="button";tab.dataset.school=id;
+    tab.setAttribute("role","tab");tab.setAttribute("aria-selected",String(id===achievementSchool));tab.tabIndex=id===achievementSchool?0:-1;
+    const owned=Object.values(achievements).filter(b=>b.school===id&&achievementRecord.unlocked[b.id]).length;
+    const title=document.createElement("strong"),sub=document.createElement("small");title.textContent=style.name;sub.textContent=owned+" / 3 枚";
+    tab.append(createSchoolPortrait(id),title,sub);
+    const select=()=>{achievementSchool=id;selectedAchievement=Object.values(achievements).find(b=>b.school===id).id;showAchievementBook();$("badgeCollection").scrollTop=0;$("badgeBook").querySelector('[role="tab"][data-school="'+id+'"]').focus({preventScroll:true});};
+    tab.addEventListener("click",select);
+    tab.addEventListener("keydown",e=>{
+      if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(e.key))return;
+      e.preventDefault();const ids=Object.keys(schools),index=ids.indexOf(id);
+      const next=e.key==="Home"?0:e.key==="End"?2:(index+(["ArrowRight","ArrowDown"].includes(e.key)?1:2))%3;
+      tabs.querySelector('[data-school="'+ids[next]+'"]').click();
+    });tabs.append(tab);
   }
-  book.append(featured);
+  const own=document.createElement("section"),ownTitle=document.createElement("h3"),ownGrid=document.createElement("div");
+  ownTitle.textContent=schools[achievementSchool].name+" · 流派绝技";ownGrid.className="badgeGrid";
+  for(const badge of Object.values(achievements).filter(b=>b.school===achievementSchool))ownGrid.append(achievementEntry(badge.id,true));
+  own.append(ownTitle,ownGrid);collection.append(own);
+  const divider=document.createElement("div");divider.className="ledgerDivider";divider.textContent="江湖通录 · 三派共享";collection.append(divider);
   for(const [title,rows] of achievementGroups){
+    const shared=rows.filter(([id])=>!achievements[id].school);
+    if(!shared.length)continue;
     const section=document.createElement("section"),label=document.createElement("h3"),grid=document.createElement("div");
     label.textContent=title;grid.className="badgeGrid";
-    for(const [id] of rows)grid.append(achievementEntry(id,true));
-    section.append(label,grid);book.append(section);
+    for(const [id] of shared.sort(([a],[b])=>Number(!!achievementRecord.unlocked[b])-Number(!!achievementRecord.unlocked[a])))grid.append(achievementEntry(id,true));
+    section.append(label,grid);collection.append(section);
   }
-  book.scrollTop=scroll;
+  const detail=document.createElement("section");detail.id="badgeDetail";detail.setAttribute("aria-live","polite");detail.setAttribute("aria-label","徽章详情");
+  book.append(tabs,collection,detail);collection.scrollTop=scroll;showAchievementDetail();
+}
+function showAchievementDetail(){
+  const badge=achievements[selectedAchievement],unlocked=!!achievementRecord.unlocked[badge.id],selected=achievementRecord.featured.includes(badge.id);
+  const detail=$("badgeDetail");detail.replaceChildren();detail.dataset.grade=badge.grade;
+  const art=document.createElement("div");art.className="ledgerDetailArt"+(unlocked?"":" locked");art.append(makeBadge(badge.id));
+  const grade=document.createElement("small");grade.className="ledgerGrade";grade.textContent=badge.grade+"章 · "+(badge.school?schools[badge.school].name:"江湖通录");
+  const name=document.createElement("h3");name.textContent=badge.name;
+  const text=document.createElement("p");text.textContent=badge.detail;
+  const progress=Math.min(badge.goal,achievementRecord.best[badge.id]??0);
+  const status=document.createElement("span");status.className="ledgerStatus";status.textContent=unlocked?"已获得":"尚未获得 · "+Math.floor(progress)+" / "+badge.goal;
+  const meter=document.createElement("progress");meter.max=badge.goal;meter.value=unlocked?badge.goal:progress;meter.setAttribute("aria-label","徽章完成进度");
+  const action=document.createElement("button");action.id="badgePin";action.type="button";action.disabled=!unlocked;
+  action.textContent=unlocked?selected?"取消展示":"展示此徽章":"达成条件后解锁";
+  action.setAttribute("aria-pressed",String(selected));
+  action.addEventListener("click",()=>{
+    const pins=achievementRecord.featured;
+    if(pins.includes(badge.id))pins.splice(pins.indexOf(badge.id),1);
+    else{if(pins.length>=3)pins.shift();pins.push(badge.id);}
+    achievementDirty=true;saveAchievements();showAchievementBook();$("badgePin").focus({preventScroll:true});
+  });
+  const note=document.createElement("small");note.className="ledgerNote";note.textContent="首页展示 "+achievementRecord.featured.length+" / 3 枚 · 新增将替换最早一枚";
+  detail.append(grade,art,name,status,text,meter,action,note);
 }
 function openAchievementBook(){
-  screen("achievements","江 湖 荣 誉","江湖印录","已解锁 "+Object.keys(achievementRecord.unlocked).length+" / 30",
-    [{name:"返回标题",action:menu}],"点击已解锁徽章加入展示，最多 3 枚。");
+  screen("achievements","一 剑 一 印 · 江 湖 留 名","江湖录","已获得 "+Object.keys(achievementRecord.unlocked).length+" / 30 枚徽章",
+    [{name:"返回首页",action:menu}],"点击徽章，查看获取条件与收集进度。");
   showAchievementBook();
 }
 function showFeaturedBadges(){
@@ -246,8 +294,9 @@ function showFeaturedBadges(){
   view.replaceChildren();
   if(!pins.length)return;
   const title=document.createElement("span");
-  title.textContent="称号 · "+achievements[pins[0]].name;
-  view.append(title,...pins.map(makeBadge));
+  title.textContent="江湖留名";
+  const buttons=pins.map(id=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","查看徽章："+achievements[id].name);b.append(makeBadge(id));b.addEventListener("click",()=>{selectedAchievement=id;achievementSchool=achievements[id].school||achievementSchool;openAchievementBook();});return b;});
+  view.append(title,...buttons);
 }
 function showRunBadges(){
   const view=$("runBadges"),ids=game.achievementRun.newBadges;

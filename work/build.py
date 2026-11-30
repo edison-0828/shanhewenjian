@@ -17,7 +17,7 @@ def jpeg(filename, max_edge):
     return buffer.getvalue()
 
 map_image = jpeg("training-ground.png", 1672)
-portrait = jpeg("taptap-title.png", 1600)
+portrait = jpeg("title-landscape-v2.png", 1672)
 combat_texture = jpeg("combat-textures.png", 1536)
 fighter_buffer = BytesIO()
 with Image.open(work / "fighter-atlas.png") as original:
@@ -132,7 +132,7 @@ files = {
     "licenses/pixelfx.txt": pixelfx_attribution.encode(),
     **dict(card_sheets.values())
 }
-with ZipFile(outputs / "shanhe-wenjian-h5.zip", "w", compression=ZIP_DEFLATED) as package:
+with ZipFile(outputs / "jianzou-pianfeng-h5.zip", "w", compression=ZIP_DEFLATED) as package:
     for name, data in files.items():
         package.writestr(name, data)
         target = stage / name

@@ -2,7 +2,8 @@ const schoolForms=(names,details,images)=>names.map((name,i)=>({
   name,level:[1,2,4,7,10][i],detail:details[i],image:images[i],rarity:i
 }));
 const schools={
-  hidden:{name:"藏峰",formName:"藏峰剑诀",color:"#dcf4ef",image:"qiPierce",talent:"藏剑出鞘",
+  hidden:{name:"藏锋",formName:"藏锋剑诀",color:"#69e9ff",image:"qiPierce",talent:"藏剑出鞘",
+    shortDescription:"拉怪成线，第四剑贯穿后排。可领悟「流血」。",
     openingHint:"拉成一列 · 第四剑优先贯穿成排敌人",
     attackBonus:.05,
     description:"每三次基础出剑后，第四剑优先打向最近敌人附近最密的一列。贯穿后排的伤害逐段提高，最高 +24%。",
@@ -12,26 +13,34 @@ const schools={
       "主剑气贯穿四名敌人，后排也会中剑。","主剑气抵达尽头后折返，沿途再斩一次。",
       "蓄势剑气左右各补一道剑痕。"
     ],["qiRange","qiWidth","qiPierce","swallow","swords"])},
-  charge:{name:"破军",formName:"破阵剑诀",color:"#ffd19b",image:"mountainCut",talent:"冲阵",
+  charge:{name:"血战",formName:"破阵剑诀",color:"#ffb454",image:"mountainCut",talent:"冲阵",
+    shortDescription:"轻功后重斩。吸血每秒上限0.5%气血。可领悟「斩杀」。",
     openingHint:"朝怪群按空格或点轻功 · 落地接重斩",
     lifesteal:.05,
-    description:"轻功结束后，下一剑朝冲刺方向重斩，击退小怪并打断蓄力。",
+    lifestealCap:.005,
+    selectionDescription:"轻功结束后接重斩，击退小怪并打断蓄力。吸血每秒上限为最大气血的 0.5%。",
+    description:"轻功结束后，下一剑朝冲刺方向重斩，击退小怪并打断蓄力。吸血 5%，每秒吸血结算上限为最大气血的 0.5%（包含治疗加成，溢出也消耗额度）。",
     forms:schoolForms(["横扫","阔刃","断势","回身","踏碎千军"],[
       "自动朝近身敌人挥出扇形剑气。","横扫张开更宽的扇面。",
       "横扫外缘追加一道冲击，把敌人震开。","前斩后接一剑，扫过身后的追兵。",
       "轻功后的重斩向前推出一道剑浪。"
     ],["mountainCut","shockPalm","axe","mirror","rocks"])},
-  venom:{name:"毒王",formName:"蛇息剑诀",color:"#a9ed72",image:"poison",talent:"蛇息",
+  venom:{name:"蚀骨",formName:"蛇息剑诀",color:"#b0ff65",image:"poison",talent:"蛇息",
+    shortDescription:"剑气贯穿两名敌人并叠毒。可领悟「传染」。",
     openingHint:"基础剑气叠毒 · 战斗中可领悟传染",
-    eliteBossBonus:.05,
-    description:"基础剑气附毒。中毒后持续失血直到倒下。",
+    eliteBossBonus:.05,basePierces:2,
+    description:"基础剑气贯穿两名敌人并附毒。中毒后持续失血直到倒下。",
     forms:schoolForms(["点毒","蛇信","渗骨","腐痕","百蛊归巢"],[
-      "自动发出轻快剑气，命中后附毒。","首个目标中剑时，剑气分向旁边一人。",
+      "自动发出轻快剑气，贯穿两名敌人并附毒。","首个目标中剑时，剑气分向旁边一人。",
       "毒的层数上限提高，反复命中可叠毒。","毒叠满时，在敌人脚下生成小片毒雾。",
       "叠满毒的目标会间歇炸开绿墨，学会传染后绿墨还会给附近敌人挂毒。"
     ],["poison","needles","tendon","sand","fireflies"])}
 };
 function school(){return schools[game.school];}
+function exclusiveSchool(id,type=""){
+  if(["basic","talent","ultimate"].includes(id)||type==="基础剑法")return game.school;
+  return schoolArts[id]?.school||(schoolBuffs[game.school]?.[id]?game.school:null);
+}
 const openingFormations={
   hidden:[[0,-104],[7,-152],[-6,-202],[8,-255],[-8,-305],[182,58],[225,93],[-197,98]],
   charge:[[-52,-184],[0,-172],[55,-193],[-11,-235],[176,55],[191,107],[-174,54],[-192,116]],
@@ -45,6 +54,17 @@ function schoolBonuses(style){
     lifesteal&&"吸血 "+percent(lifesteal),
     eliteBossBonus&&"对首领和精英伤害 +"+percent(eliteBossBonus)
   ].filter(Boolean).join(" · ");
+}
+function schoolLifesteal(amount){
+  const h=game.hero,cap=school().lifestealCap;
+  if(cap){
+    const bucket=Math.floor(game.time);
+    if(h.leechWindow!==bucket){h.leechWindow=bucket;h.leechUsed=0;}
+    const boost=1+stat("healing"),remaining=Math.max(0,h.max*cap-(h.leechUsed||0));
+    amount=Math.min(amount,remaining/boost);
+    h.leechUsed=(h.leechUsed||0)+amount*boost;
+  }
+  healHero(amount);
 }
 const schoolArts={
   sheathe:{school:"hidden",name:"回鞘剑",image:"swallow",fx:"wind",rarity:1,interval:4.1,range:410,
@@ -124,7 +144,7 @@ function schoolSelection(){
     style.name,(style.selectionDescription??style.description)+" 战斗中可领悟「"+schoolBuffs[id][schoolSignature[id]][0]+"」。",()=>{
     game.school=id;beginBattle();
   },id==="hidden"?2:id==="charge"?4:1,style.talent,style.image),bonus:schoolBonuses(style),schoolId:id}));
-  screen("school","松 风 试 炼","选择剑客流派","流派决定本局的基础剑法、天赋、专属武学与合招。",choices,"按 1 / 2 / 3 或点击选择");
+  screen("school","松 风 试 炼","选择剑客流派","流派决定本局的基础剑法、天赋、专属武学与合招。",choices,"点击选择流派");
 }
 function livingNear(center,range){
   return game.units.filter(e=>e.hp>0&&inBattle(e.x,e.y)&&distance(e,center)<range+e.r);
@@ -210,7 +230,7 @@ function slash(){
     const charged=!venom&&h.talentCharge>=3;
     const width=((venom?16:charged?52:rank>=3?27:20)+stat("qiWidth"))*size;
     a=charged?crowdedLine(h,reach,width,target,schoolHas("lineAim")?Math.PI:.62):bearing(h,target);
-    const pierces=(venom?1:charged?99:rank>=3?4:2)+stat("qiPierce");
+    const pierces=(venom?school().basePierces:charged?99:rank>=3?4:2)+stat("qiPierce");
     const style={base:true,venom,charged,main:true,returns:!venom&&rank>=4,breaks:charged&&schoolHas("shieldGap")};
     launchQi(h,a,reach,width,power*(charged?1.85:venom?.91:1.04),color,pierces,false,style);
     if(!venom){

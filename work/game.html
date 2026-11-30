@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142221">
-<title>山河问剑 · 剑客试炼</title>
+<title>剑走偏锋 · 剑客试炼</title>
 <style>
 #chain{position:absolute;top:27%;right:5%;color:#fff2bb;font-size:clamp(15px,3vw,42px);font-weight:bold;letter-spacing:.08em;text-shadow:0 2px 5px #1e2925,0 0 19px #d8a44d;pointer-events:none}
 .card .quality{display:block;font-size:clamp(8px,1vw,12px);font-weight:700;margin:0 0 .4em;color:var(--grade-ink);letter-spacing:.08em}
@@ -164,13 +164,165 @@ main.titleScreen .hint{color:#e1ddc6;line-height:1.5;margin:1.45em 0 0;font-size
   .overlay.pack .cardSchoolBonus{margin-top:.28em;padding-top:.21em}
   .overlay.pack #draftRecipe,.overlay.pack .hint{margin-top:.45em}
 }
+.schoolChoice{display:flex;flex-direction:column;flex:1;min-width:0;gap:7px}
+.schoolChoice .card{width:100%}.schoolMore{font-size:12px;padding:6px;color:#f4dfac}
+.overlay.pack .schoolChoice .schoolName{font-size:clamp(20px,3.2vw,30px);font-weight:900;letter-spacing:.18em;line-height:1.15;color:#17332d;margin:.35em 0 .2em;text-shadow:0 1px 0 #fff6d2}
+#schoolDetail{width:min(480px,88vw);max-height:85dvh;overflow:auto;background:#172e2d;color:#f5ebd0;border:1px solid #c7ab75;padding:20px;line-height:1.7}
+#schoolDetail::backdrop{background:#071b22c9}#schoolDetail h3{margin:0 0 10px;font-size:20px}
+#schoolDetail p{font-size:15px;color:#e1e9d9}#schoolDetail button{min-height:44px;width:100%}
+@media(pointer:coarse){
+  .overlay.pack .schoolChoice .card{font-size:clamp(12px,3.2vh,15px);line-height:1.45;min-height:0}
+  .schoolMore{min-height:32px!important;padding:4px;font-size:12px}
+  .overlay.pack .cardDetail{line-height:1.45}
+  .overlay.pack .cardSchoolBonus{font-size:12px;line-height:1.35}
+  .overlay.pack .schoolChoice .cardArt.hasPortrait{aspect-ratio:3}
+  .overlay.pack #hint{font-size:11px}
+}
+@media(pointer:coarse) and (max-height:300px){
+  .overlay.pack .schoolChoice .schoolName{font-size:18px;margin:.2em 0 .15em}
+  .overlay.pack .schoolChoice .card{font-size:11px;padding:4px}
+  .overlay.pack .schoolChoice .cardArt.hasPortrait{aspect-ratio:4}
+  .schoolChoice{gap:3px}.schoolMore{min-height:28px!important;padding:2px}
+  .overlay.pack .schoolChoice .cardSchoolBonus{font-size:10px}
+}
+/* Landscape home */
+main.titleScreen #overlay{background:linear-gradient(90deg,#0b1d20d9 0%,#12262b80 32%,transparent 65%),var(--cover-art) center/cover no-repeat,#142a2b}
+main.titleScreen .panel{width:min(380px,39%);max-height:94%;margin-left:7vw;align-self:center;text-align:left}
+main.titleScreen .seal{font-size:clamp(9px,2.5vh,13px);letter-spacing:.22em;color:#cfc4a7}
+main.titleScreen .seal::before{width:5px;height:5px;background:#c8a46a}
+main.titleScreen h1{font-family:"STKaiti","KaiTi","Songti SC",serif;font-size:clamp(32px,min(6.7vw,14vh),96px);font-weight:700;letter-spacing:.08em;line-height:1.12;margin:.16em 0;color:#f5ead3;text-shadow:0 3px 20px #061819}
+main.titleScreen #text{font-size:clamp(11px,2.7vh,15px);letter-spacing:.12em;margin:.6em 0 1.1em;color:#c6ccc1}
+main.titleScreen #options{display:flex;flex-direction:column;gap:clamp(6px,1.8vh,12px);width:100%;flex-wrap:nowrap}
+main.titleScreen #options button{position:relative;width:100%;min-width:0;min-height:clamp(44px,12vh,74px);padding:8px 48px 8px 18px;border-radius:2px;text-align:left;transition:background .18s,transform .18s;border-color:#b5b39c70;background:#112c2bc9;color:#ede5d2;box-shadow:none}
+main.titleScreen #options button strong{display:block;font-size:clamp(15px,3.8vh,24px);font-weight:500;letter-spacing:.2em;line-height:1.15}
+main.titleScreen #options button small{display:block;font-size:clamp(9px,2.4vh,12px);margin-top:5px;letter-spacing:.04em;opacity:.7}
+main.titleScreen #options button:first-child{background:linear-gradient(105deg,#e2c58d,#bea374);border-color:#f6dfaf;color:#24332c;box-shadow:0 3px 14px #091c244d}
+main.titleScreen #options button:disabled{opacity:.48;cursor:default}
+main.titleScreen #options button:not(:disabled):hover{transform:translateX(3px);border-color:#f4d89b;background:#2d4540}
+main.titleScreen #options button:first-child:hover{background:#ecd4a8}
+.menuArrow{position:absolute;right:18px;top:50%;translate:0 -50%;font-size:23px;opacity:.7}
+main.titleScreen .hint{font-size:clamp(9px,2.4vh,12px);margin:1em 0 0;letter-spacing:.05em;color:#b1bfb7}
+main.titleScreen #featuredBadges{margin:.75em 0 0;gap:7px;font-size:11px}
+main.titleScreen #featuredBadges button{padding:0;border:0;background:transparent;min-height:0}
+main.titleScreen #featuredBadges img{width:clamp(26px,6vh,44px)}
+/* Three-school collection */
+main.ledgerPage{width:100%;height:100%;aspect-ratio:auto}
+main.ledgerPage #field{visibility:hidden}
+main.ledgerPage #overlay{background:linear-gradient(100deg,#102629f7,#163434ef),var(--cover-art) center/cover}
+main.ledgerPage .panel{position:relative;width:100%;height:100%;padding:0;border:0;background:transparent;box-shadow:none;text-align:left}
+main.ledgerPage #seal{position:absolute;top:25px;left:36px;font-size:11px;color:#b4b9a3;letter-spacing:.25em}
+main.ledgerPage #title{position:absolute;top:43px;left:32px}
+main.ledgerPage h2{font-family:"STKaiti","KaiTi",serif;font-size:38px;letter-spacing:.16em;margin:0;color:#f3e5c9}
+main.ledgerPage #text{position:absolute;top:87px;left:36px;font-size:12px;margin:0;color:#b4c1b2;letter-spacing:.1em}
+main.ledgerPage #options{position:absolute;top:36px;right:36px}
+main.ledgerPage #options button{border-color:#b6a77973;background:#163632;color:#e8dbb9;min-height:44px;padding:8px 20px;font-size:13px}
+main.ledgerPage #hint{position:absolute;bottom:10px;left:36px;right:36px;text-align:center;margin:0;font-size:11px;letter-spacing:.08em;color:#92a99f}
+main.ledgerPage #badgeBook{position:absolute;inset:122px 36px 36px;max-height:none;margin:0;padding:0;overflow:hidden;display:grid;grid-template-columns:145px minmax(0,1fr) 290px;gap:24px;scrollbar-width:thin}
+.ledgerTabs{display:flex;flex-direction:column;gap:12px}
+.ledgerTabs button{position:relative;isolation:isolate;text-align:left;min-height:90px;overflow:hidden;padding:18px 12px;background:#132c2e;border:1px solid #9ca58b38;color:#c1c6b5;touch-action:manipulation}
+.ledgerTabs button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#102627eb,#10262700)}
+.ledgerTabs button[aria-selected="true"]{border-color:#d6be83;background:#34493d;color:#fff0c4;box-shadow:inset 3px 0 #d6be83}
+.ledgerTabs button[data-school="charge"][aria-selected="true"]{background:#553b30;border-color:#d4a577}
+.ledgerTabs button[data-school="venom"][aria-selected="true"]{background:#334b35;border-color:#b6c786}
+.ledgerTabs button strong,.ledgerTabs button small{position:relative;display:block;z-index:1;letter-spacing:.15em}
+.ledgerTabs button strong{font-size:21px}.ledgerTabs button small{font-size:11px;margin-top:8px;opacity:.7;letter-spacing:.08em}
+.ledgerTabs .schoolPortrait{left:auto;right:-24px;top:0;height:125%;width:auto;transform:none;opacity:.55;z-index:-2}
+#badgeCollection{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 8px 24px 0;scrollbar-color:#718573 #1b3434;scrollbar-width:thin}
+#badgeCollection h3{font-size:13px;margin:0 0 10px;letter-spacing:.15em;color:#b9c5ad;font-weight:400}
+#badgeCollection section+section{margin-top:22px}
+.ledgerDivider{font-size:11px;letter-spacing:.18em;color:#a59874;display:flex;align-items:center;gap:10px;margin:24px 0 16px}
+.ledgerDivider::after{content:"";height:1px;flex:1;background:#b4aa7750}
+.ledgerPage .badgeGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ledgerPage .badgeEntry{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:148px;padding:12px 6px 10px;border-radius:5px;text-align:center;background:radial-gradient(ellipse at 50% 35%,#737a4d2e,transparent 75%),#182f30;border:1px solid #a6b49530;color:#e7dfc8;transition:background .18s,border-color .18s,translate .18s}
+.ledgerPage .badgeEntry img{width:84px;max-width:85%;filter:drop-shadow(0 3px 8px #020e0bbb)}
+.ledgerPage .badgeEntry strong{font-size:13px;line-height:1.4;font-weight:500;letter-spacing:.06em}
+.ledgerPage .badgeEntry small{font-size:10px;color:#adbbab;margin-top:4px}
+.ledgerPage .badgeEntry.locked{background:#142b2c;opacity:.78}
+.ledgerPage .badgeEntry.locked img{filter:grayscale(.8) brightness(.58)}
+.ledgerPage .badgeEntry[aria-pressed="true"]{box-shadow:none;border-color:#ac9d7159}
+.ledgerPage .badgeEntry[aria-current="true"]{border-color:#e6cc8f;background:radial-gradient(ellipse at 50% 30%,#c1aa6b26,transparent 80%),#2b413b;box-shadow:inset 0 0 0 1px #e6cc8f33;opacity:1}
+.ledgerPage .badgeEntry:hover{border-color:#c2b080;translate:0 -2px}
+#badgeDetail{min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 22px;overflow:auto;touch-action:pan-y;text-align:center;border:1px solid #bbaa734d;background:linear-gradient(160deg,#3a4b3b4f,#10272b99);scrollbar-width:thin}
+.ledgerGrade{font-size:11px;color:#c9b47d;letter-spacing:.18em}
+.ledgerDetailArt{position:relative;width:100%;height:clamp(100px,23vh,210px);flex-shrink:0;background:radial-gradient(ellipse,#b99c4c25,transparent 66%)}
+.ledgerDetailArt img{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 7px 15px #061719)}
+.ledgerDetailArt.locked img{filter:grayscale(.7) brightness(.65)}
+#badgeDetail h3{font-size:24px;margin:0;color:#f3e2b8;font-family:"STKaiti","KaiTi",serif;letter-spacing:.12em}
+#badgeDetail p{font-size:13px;margin:0;line-height:1.7;color:#c1cdbd}
+.ledgerStatus{font-size:11px;color:#b6c8a8;letter-spacing:.07em}
+#badgeDetail progress{width:100%;height:5px;accent-color:#c4ad70;border:0;border-radius:2px;flex-shrink:0}
+#badgeDetail progress::-webkit-progress-bar{background:#091f20;border-radius:2px}#badgeDetail progress::-webkit-progress-value{background:#c4ad70;border-radius:2px}
+#badgePin{width:100%;min-height:44px;margin-top:auto;border-color:#c4ab70;background:#c4ad77;color:#1b302b;font-size:13px}
+#badgePin:disabled{background:#16312e;color:#82988d;border-color:#8ba1923b;cursor:default}
+.ledgerNote{font-size:10px;line-height:1.5;color:#8fa397}
+@media(max-height:500px) and (orientation:landscape){
+  main.ledgerPage #seal{top:14px;left:22px;font-size:9px}
+  main.ledgerPage #title{top:28px;left:20px}main.ledgerPage h2{font-size:27px}
+  main.ledgerPage #text{top:61px;left:22px;font-size:10px}
+  main.ledgerPage #options{top:19px;right:22px}
+  main.ledgerPage #badgeBook{inset:88px 22px 27px;grid-template-columns:104px minmax(0,1fr) 210px;gap:14px}
+  main.ledgerPage #hint{bottom:8px;font-size:10px}
+  .ledgerTabs{gap:8px}.ledgerTabs button{min-height:70px;padding:13px 10px}.ledgerTabs button strong{font-size:17px}
+  .ledgerTabs button small{margin-top:5px;font-size:10px}
+  .ledgerPage .badgeEntry{min-height:104px;padding:7px 4px;gap:2px}.ledgerPage .badgeEntry img{width:62px}
+  .ledgerPage .badgeEntry strong{font-size:11px}.ledgerPage .badgeEntry small{font-size:9px;margin-top:2px}
+  #badgeDetail{padding:12px;gap:6px}.ledgerGrade{font-size:9px}.ledgerDetailArt{height:70px}
+  #badgeDetail h3{font-size:20px}#badgeDetail p{font-size:11px;line-height:1.6}
+  .ledgerStatus{font-size:10px}#badgePin{min-height:36px;font-size:12px}.ledgerNote{display:none}
+}
+@media(max-height:300px) and (orientation:landscape){
+  main.titleScreen .panel{width:36%;margin-left:6vw}
+  main.titleScreen #options{gap:5px}main.titleScreen #options button{min-height:44px;padding:6px 32px 6px 12px}
+  main.titleScreen #options button strong{font-size:14px}main.titleScreen #options button small{font-size:9px;margin-top:3px}
+  main.titleScreen #text{margin:.35em 0 .6em;font-size:10px}
+  main.titleScreen #featuredBadges{display:none}main.titleScreen .hint{margin:.7em 0 0;font-size:9px}
+  main.titleScreen .seal{font-size:8px}main.titleScreen h1{font-size:31px}
+  main.ledgerPage #seal{display:none}main.ledgerPage #title{top:16px}main.ledgerPage h2{font-size:23px}
+  main.ledgerPage #text{top:45px}main.ledgerPage #options{top:13px;right:16px}
+  main.ledgerPage #options button{min-height:36px;font-size:11px;padding:5px 12px}
+  main.ledgerPage #badgeBook{inset:68px 16px 21px;grid-template-columns:76px minmax(0,1fr) 168px;gap:10px}
+  .ledgerTabs button{height:48px;min-height:48px;flex:1;padding:5px}.ledgerTabs button strong{font-size:14px;line-height:1.2}
+  .ledgerTabs button small{font-size:9px;line-height:1.2;margin-top:2px}
+  .ledgerPage .badgeGrid{gap:5px}.ledgerPage .badgeEntry{min-height:88px}.ledgerPage .badgeEntry img{width:48px}
+  .ledgerPage .badgeEntry strong{font-size:10px}.ledgerPage .badgeEntry small{font-size:8px}
+  #badgeDetail{display:grid;grid-template-columns:48px minmax(0,1fr);align-content:start;align-items:center;text-align:left;padding:8px;gap:4px}
+  .ledgerGrade{grid-column:1/-1;font-size:8px;text-align:center}
+  .ledgerDetailArt{grid-column:1;grid-row:2/4;height:48px}
+  #badgeDetail h3{grid-column:2;grid-row:2;font-size:15px;align-self:end}
+  #badgeDetail .ledgerStatus{grid-column:2;grid-row:3;align-self:start;font-size:9px;letter-spacing:0}
+  #badgeDetail p{grid-column:1/-1;font-size:10px;line-height:1.4}
+  #badgeDetail progress,#badgePin{grid-column:1/-1}#badgePin{min-height:32px;margin-top:0}
+}
+@media(orientation:portrait){
+  main.titleScreen #overlay{background:linear-gradient(0deg,#102729 6%,#102729f0 43%,#10272900 78%),var(--cover-art) 76% top/auto 64% no-repeat,#102729}
+  main.titleScreen .panel{width:100%;max-height:none;margin:0;padding:24px 8vw 32px;align-self:end}
+  main.titleScreen h1{font-size:48px}main.titleScreen #text{font-size:12px}
+  main.titleScreen #options button{min-height:56px}main.titleScreen #options button strong{font-size:17px}
+  main.titleScreen #options button small{font-size:11px}
+  main.ledgerPage #badgeBook{inset:116px 16px 32px;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:60px minmax(0,1fr);gap:12px}
+  .ledgerTabs{grid-column:1/-1;flex-direction:row;gap:8px}.ledgerTabs button{min-height:60px;flex:1;padding:9px}.ledgerTabs button strong{font-size:16px}.ledgerTabs button small{margin-top:3px}
+  .ledgerPage .badgeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ledgerPage .badgeEntry{min-height:106px;padding:8px 3px}
+  .ledgerPage .badgeEntry img{width:58px}.ledgerPage .badgeEntry strong{font-size:11px}
+  #badgeDetail{padding:10px;gap:9px}.ledgerDetailArt{height:88px}#badgeDetail h3{font-size:20px}#badgeDetail p{font-size:12px}
+  main.ledgerPage #seal{left:20px}main.ledgerPage #title{left:16px}main.ledgerPage #text{left:20px;font-size:10px}
+  main.ledgerPage #options{right:16px}main.ledgerPage #options button{padding:7px 12px;font-size:11px}
+}
+.overlay.pack .card.exclusive{outline:2px solid var(--school-edge);outline-offset:2px;box-shadow:inset 0 0 0 1px #fff7d7,0 0 20px color-mix(in srgb,var(--school-edge) 42%,transparent),0 8px 16px #0008}
+.overlay.pack .card.exclusive .quality{background:var(--school-edge);color:#102628;font-weight:800;letter-spacing:.05em}
+.overlay.pack .card.exclusive .cardArt{border:2px solid var(--school-edge)}
+.overlay.pack .card.exclusive strong{color:#12372f;text-shadow:0 1px #fff9db}
+.skillIcon[data-school]{border:2px solid var(--school-edge);box-shadow:0 0 9px color-mix(in srgb,var(--school-edge) 35%,transparent)}
+#bookDetail[data-school]:not([data-school=""]){border-color:var(--school-edge)}
+#bookDetail[data-school]:not([data-school=""]) #bookName,#bookDetail[data-school]:not([data-school=""]) #bookGrade{color:var(--school-edge)}
+.artStatusItem[data-school]:not([data-school=""]){border-color:var(--art-color);box-shadow:inset 0 2px var(--art-color)}
 </style>
+<dialog id="schoolDetail" aria-labelledby="schoolDetailTitle"><h3 id="schoolDetailTitle"></h3><p id="schoolDetailText"></p><p id="schoolDetailBonus"></p><form method="dialog"><button>返回选择</button></form></dialog>
 <main>
 <canvas id="field" width="1600" height="900" aria-label="松风演武场战场"></canvas>
 <div id="hud" hidden>
  <div id="bars"><div id="hp"></div><div class="meter life"><b id="life"></b></div><div id="build"></div><div class="meter"><b id="xp"></b></div><div id="talentMeter" class="talent"></div><div id="recipeTrack" hidden></div><div id="schoolCue" hidden></div></div>
  <div><div id="time"></div><div id="phase"></div><div id="waveBeat" hidden></div><div id="bossRead" hidden><div class="meter"><b id="bossLife"></b></div><span id="bossMove"></span></div></div>
- <div id="tools"><div id="stats"></div><button id="lineup">换招</button> <button id="mute">音效开</button> <button id="pause">暂停</button></div>
+ <div id="tools"><div id="stats"></div><button id="lineup">换招</button> <button id="mute">音效开</button> <button id="pause">暂停</button><div id="checkpointStatus" role="status" hidden>存档不可用 · 关闭页面将丢失本局</div></div>
  <div id="artStatus" aria-label="武学冷却"></div><div id="goal"></div>
  <button id="ultimate" type="button" aria-keyshortcuts="Q" hidden><strong></strong><small></small></button>
 </div>
@@ -199,7 +351,9 @@ const viewWidth=1600,viewHeight=900,arenaScale=Math.sqrt(5),TAU=2*Math.PI;
 const W=viewWidth*arenaScale,H=viewHeight*arenaScale;
 const worldPoint=(x,y)=>({x:x*arenaScale,y:y*arenaScale});
 const $=id=>document.getElementById(id);
-const field=$("field"), ctx=field.getContext("2d");
+const field=$("field");let ctx=field.getContext("2d");
+const battleFxCanvas=document.createElement("canvas");battleFxCanvas.width=viewWidth;battleFxCanvas.height=viewHeight;
+const battleFxCtx=battleFxCanvas.getContext("2d");
 const gameStage=field.parentElement;
 const touchViewport=matchMedia("(pointer: coarse), (any-pointer: coarse)");
 const portraitViewport=matchMedia("(orientation: portrait)");
@@ -232,6 +386,47 @@ const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const keys=new Set();
 let pointer=null, options=[], game, audio, muted=false, lastHit=0,restoreScreen=null,backFromLineup=null;
 let pendingLandscapeStart=false,layoutBlocked=false;
+const checkpointKey="shanhe-wenjian-checkpoint-v1";
+let checkpointWave=0,checkpointError=false;
+const checkpointJSON=(key,value)=>value instanceof Set?{__set:[...value]}:value;
+function readCheckpoint(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(checkpointKey)||"null",(key,value)=>
+      value&&Array.isArray(value.__set)?new Set(value.__set):value);
+    const g=saved?.state;
+    if(saved?.version!==1||!g||!schools[g.school]||!Number.isInteger(g.wave)||g.wave<1||g.wave>totalWaves||
+      g.waveTime!==0||!Number.isFinite(g.time)||!g.hero||!Number.isFinite(g.hero.hp)||g.hero.hp<=0||
+      !Number.isFinite(g.hero.x)||!Number.isFinite(g.hero.y)||!g.hero.arts||
+      !Object.keys(g.hero.arts).every(id=>arts[id])||!(g.consumedArts instanceof Set)||
+      !(g.perks instanceof Set)||!(g.achievementRun?.fusions instanceof Set)||!Array.isArray(g.units))return null;
+    return saved;
+  }catch(_){return null;}
+}
+function saveCheckpoint(){
+  if(game.mode!=="play"||game.waveTime!==0||checkpointWave===game.wave||!battleArtCount())return;
+  try{
+    localStorage.setItem(checkpointKey,JSON.stringify({version:1,savedAt:Date.now(),state:game},checkpointJSON));
+    checkpointWave=game.wave;checkpointError=false;
+  }catch(_){checkpointError=true;announce("本机存储不可用，关闭页面后无法继续本局。",5);}
+}
+function clearCheckpoint(){
+  try{localStorage.removeItem(checkpointKey);}catch(_){}
+  checkpointWave=0;
+}
+function continueTrial(){
+  const saved=readCheckpoint();
+  if(!saved){menu();return;}
+  try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch(_){}
+  game=saved.state;checkpointWave=game.wave;pointer=null;keys.clear();
+  checkpointError=false;game.achievementRun.queue=[];game.achievementRun.toast=null;
+  game.hero.inv=Math.max(game.hero.inv,2);game.shake=0;game.stop=0;
+  $("hud").hidden=false;$("notice").hidden=true;$("artStatus").replaceChildren();
+  updateCamera(0,true);hud();
+  screen("pause","已 恢 复 试 炼","第 "+game.wave+" 波 · 继续问剑",
+    "从本波开头继续，保留存档时的流派、武学与成长。",
+    [{name:"继续战斗",action:resume},{name:"返回标题",action:menu}],"进度保存在当前设备与浏览器，清理数据会丢失。");
+  showPauseBook();
+}
 function syncTouchControls(){
   const playable=game.mode==="play"&&!layoutBlocked&&touchViewport.matches;
   $("touch").hidden=!playable;
@@ -328,11 +523,13 @@ function fresh(){
      chain:0,bestChain:0,chainTime:0,stamp:0,pulse:0,pulseColor:"#ffe5b2",ultimateFx:null,
     buffRanks:{},rebirth:0,fortuneProgress:0,bonusDrafts:0,pressure:freshPressure(),respite:0,
     units:[],motes:[],vfx:[],textures:[],dust:[],bolts:[],qi:[],zones:[],swordArrays:[],strikes:[],orbits:[],cracks:[],
-     perks:new Set(),reserve:{},achievementRun:freshAchievements(),
+     perks:new Set(),reserve:{},achievementRun:freshAchievements(),draftState:{draws:0,sinceSchool:0,sinceSignature:0,sinceForm:0,sinceRare:0,recent:[]},
     hero:{...startPoint,a:-Math.PI/2,hp:115,max:115,inv:2.8,dash:0,cd:0,recharge:2.5,pace:238,guard:0,swift:0,iron:0,reflect:0,
-       talentCharge:0,swordForm:1,swordCasts:0,ultimateReadyAt:0,arts:{},artTimers:{},artCue:{},pickup:62}};
+       talentCharge:0,swordForm:1,swordCasts:0,ultimateReadyAt:0,leechWindow:-1,leechUsed:0,arts:{},artTimers:{},artCue:{},pickup:62}};
 }
 function screen(mode,seal,title,body,choices,hint="",replay=false){
+  $("schoolDetail").close();
+  gameStage.classList.toggle("ledgerPage",mode==="achievements");
   game.mode=mode;pointer=null;keys.clear();
   $("badgeToast").hidden=true;
   $("badgeBook").hidden=mode!=="achievements";
@@ -351,19 +548,27 @@ function screen(mode,seal,title,body,choices,hint="",replay=false){
   overlay.classList.toggle("badgeScreen",mode==="achievements"||mode==="end");
   $("pauseBook").hidden=mode!=="pause";
   overlay.scrollTop=0;
-  $("seal").textContent=seal;$("text").textContent=body;$("hint").textContent=hint;
+  $("seal").textContent=seal;$("text").textContent=body;
+  $("hint").textContent=touchViewport.matches?
+    hint.replace(/按 1 \/ 2 \/ 3 或点击选择/g,"点选一张卡牌")
+      .replace("按 1–8 选择，Esc 取消","点选要替换的武学，点返回取消")
+      .replace("Esc 继续战斗","点继续战斗返回").replace("Esc 继续","点继续战斗返回"):hint;
   if(mode==="level")renderRecipeReadout($("draftRecipe"),true);
   const heading=document.createElement(mode==="menu"?"h1":"h2");heading.textContent=title;
   $("title").replaceChildren(heading);
-  options=choices.map(({name,detail,action,rarity,type,swap,illustration,bonus,schoolId,fusionTag,fusionParts},index)=>{
+  options=choices.map(({name,detail,action,rarity,type,swap,illustration,bonus,schoolId,fusionTag,fusionParts,disabled=false},index)=>{
     const b=document.createElement("button");
+    b.disabled=disabled;
     if(detail){
       b.className="card";const label=document.createElement("strong");
-      label.textContent=(index<9?(index+1)+" · ":"")+name;b.append(label);
+      const owner=mode==="school"?schoolId:exclusiveSchool(illustration,type);
+      if(owner){b.classList.add("exclusive");b.dataset.school=owner;b.style.setProperty("--school-edge",schools[owner].color);}
+      if(mode==="school")label.className="schoolName";
+      label.textContent=(mode!=="school"&&index<9?(index+1)+" · ":"")+name;b.append(label);
       if(Number.isInteger(rarity)){
         b.dataset.rarity=rarity;
         const grade=document.createElement("small");grade.className="quality";
-        grade.textContent=mode==="school"?type:rarityNames[rarity]+" · "+type;
+        grade.textContent=mode==="school"?type:rarityNames[rarity]+" · "+(owner?schools[owner].name+"专属":type);
         b.append(grade);
         if(pack){
           const art=document.createElement("span");art.className="cardArt";
@@ -377,7 +582,7 @@ function screen(mode,seal,title,body,choices,hint="",replay=false){
         }
       }
       const description=document.createElement("span");description.className="cardDetail";
-      description.textContent=detail;b.append(description);
+      description.textContent=schoolId&&touchViewport.matches?schools[schoolId].shortDescription:detail;b.append(description);
       if(fusionTag){
         const stamp=document.createElement("span");
         stamp.className="cardFusion"+(fusionParts?" ready":"");
@@ -399,7 +604,19 @@ function screen(mode,seal,title,body,choices,hint="",replay=false){
     }else b.textContent=name;
     b.addEventListener("click",()=>action());return b;
   });
-  $("options").replaceChildren(...options);overlay.hidden=false;$("touch").hidden=true;
+  $("options").replaceChildren(...options.map((button,index)=>{
+    const id=choices[index].schoolId;
+    if(!id)return button;
+    const wrap=document.createElement("div");wrap.className="schoolChoice";wrap.append(button);
+    const more=document.createElement("button");more.className="schoolMore";
+    more.textContent="查看详情";more.setAttribute("aria-label","查看"+schools[id].name+"流派详情");
+    more.addEventListener("click",()=>{
+      $("schoolDetailTitle").textContent=schools[id].name+" · "+schools[id].talent;
+      $("schoolDetailText").textContent=schools[id].description+" 战斗中可领悟「"+schoolBuffs[id][schoolSignature[id]][0]+"」。";
+      $("schoolDetailBonus").textContent=schoolBonuses(schools[id]);
+      $("schoolDetail").showModal();
+    });wrap.append(more);return wrap;
+  }));overlay.hidden=false;$("touch").hidden=true;
   syncH5Layout();
   if(!layoutBlocked)options[0]?.focus({preventScroll:true});
 }
@@ -408,14 +625,26 @@ function menu(){
   saveAchievements();
   game=fresh();
   for(const id of ["hud","notice","touch"])$(id).hidden=true;
-  screen("menu","剑 客 试 炼","山河问剑","择一脉剑法，闯十重怪潮。",
-    [{name:"开始试炼",action:()=>start(true)},{name:"江湖印录",action:openAchievementBook}],
-    touchViewport.matches?"横屏双手操作 · 拖动移动 · 点按轻功和必杀":
-      "WASD / 方向键移动 · 空格轻功 · Q 必杀");
+  const saved=readCheckpoint();
+  screen("menu","国 风 武 侠 · 肉 鸽 试 炼","剑走偏锋","择一脉剑法，赴一场江湖。",
+    [{name:"开始游戏",action:()=>start(true)},
+      {name:"继续游戏",action:continueTrial,disabled:!saved},
+      {name:"江湖录",action:openAchievementBook}],
+    touchViewport.matches?"建议横屏游玩 · 左手移动，右手出招":"WASD 移动 · 空格轻功 · Q 必杀");
+  const subtitles=[saved?"开启新试炼 · 替换当前存档":"选择流派 · 开启新的试炼",
+    saved?"读取存档 · "+schools[saved.state.school].name+" · 第 "+saved.state.wave+" 波":"读取存档 · 暂无可用存档",
+    "三派武学 · 徽章收藏"];
+  for(const [index,button] of options.entries()){
+    const label=document.createElement("strong"),sub=document.createElement("small"),arrow=document.createElement("span");
+    label.textContent=["开始游戏","继续游戏","江湖录"][index];sub.textContent=subtitles[index];
+    arrow.className="menuArrow";arrow.textContent=index===0?"↗":"›";
+    button.replaceChildren(label,sub,arrow);button.dataset.menu=["start","continue","records"][index];
+  }
   showFeaturedBadges();
 }
 function resume(){
   game.mode="play";$("overlay").hidden=true;syncH5Layout();
+  saveCheckpoint();
   updateUltimateButton();
 }
 function start(selectSchool=false){
@@ -423,7 +652,7 @@ function start(selectSchool=false){
   if(selectSchool&&touchViewport.matches&&portraitViewport.matches&&game.mode==="menu"){
     pendingLandscapeStart=true;syncH5Layout();return;
   }
-  game=fresh();$("hud").hidden=true;$("notice").hidden=true;
+  game=fresh();checkpointWave=0;checkpointError=false;$("hud").hidden=true;$("notice").hidden=true;
   $("artStatus").replaceChildren();
   if(selectSchool)schoolSelection();else beginBattle();
 }
@@ -437,7 +666,8 @@ function beginBattle(){
 function pause(){
   if(game.mode==="pause"){resume();return;}
   if(game.mode!=="play")return;
-  screen("pause","松 风 演 武 场","武学图册","点小图标查看招式效果。",[{name:"继续战斗",action:resume},{name:"返回标题",action:()=>menu()}],"Esc 继续");
+  screen("pause","松 风 演 武 场","武学图册","点小图标查看招式效果。",[{name:"继续战斗",action:resume},{name:"返回标题",action:()=>menu()}],
+    checkpointError?"本机存储不可用，关闭页面后无法继续本局。":checkpointWave?"已保存第 "+checkpointWave+" 波开头 · 退出后从此处继续":"Esc 继续");
   showPauseBook();
 }
 function announce(text,seconds=2.5){
@@ -521,7 +751,8 @@ function spawn(kind,index=null,entry=null){
     const nx=x+random(-32,32),ny=y+random(-28,28);
     if(land(nx,ny)){x=nx;y=ny;}
   }
-  game.units.push({kind,x,y,hp,max:hp,speed,r,xp,a:0,lock:0,wind:0,wait:random(.3,1.8),flash:0,kx:0,ky:0,attackIndex:0});
+  const reward=index===null&&["sword","shield","bow"].includes(kind)?xp/swarmDensity:xp;
+  game.units.push({kind,x,y,hp,max:hp,speed,r,xp:reward,a:0,lock:0,wind:0,wait:random(.3,1.8),flash:0,kx:0,ky:0,attackIndex:0});
 }
 function sparks(x,y,color,count,speed){
   for(let i=0;i<count&&game.dust.length<(lowFx?430:690);i++){
@@ -531,19 +762,21 @@ function sparks(x,y,color,count,speed){
 }
 function hit(e,power,a,force,pierce=false,heavy=false,damageOverTime=false){
   if(e.hp<=0||game.mode!=="play"||(!damageOverTime&&!inBattle(e.x,e.y)))return;
+  const style=school();
   const shield=e.kind==="shield";
   const blocked=shield&&!pierce&&Math.abs(delta(e.a,a+Math.PI))<1;
   const ironBlock=ironBraced(e)&&!pierce&&Math.abs(delta(e.wind>0?e.lock:e.a,a+Math.PI))<.98;
   const targetBonus=e.kind==="boss"?stat("bossPower"):e.kind==="elite"?stat("elitePower"):0;
   const execution=e.hp/e.max<.35?stat("execution"):0;
   const exposed=e.armorMark>game.time?e.armorAmp*(e.kind==="sword"||e.kind==="bow"?.5:1):0;
-  const style=school(),schoolDamage=(style.attackBonus??0)+
+  const schoolDamage=(style.attackBonus??0)+
     (e.kind==="boss"||e.kind==="elite"?style.eliteBossBonus??0:0);
   const opening=e.recoverUntil>game.time?(ironKeeper(e)?1.2:mountainGuard(e)?1.15:1):1;
-  const damage=power*(blocked?.4:ironBlock?.6:1)*(1+stat("edge")+targetBonus+execution+exposed)*(1+schoolDamage)*opening;
+  const commonBonus=(e.hp>=e.max*.8?stat("openingStrike"):0)+(game.hero.hp<=game.hero.max*.35?stat("lastStand"):0);
+  const damage=power*(blocked?.4:ironBlock?.6:1)*(1+stat("edge")+targetBonus+execution+exposed+commonBonus)*(1+schoolDamage)*opening;
   if(style.lifesteal&&damage>0&&game.hero.hp<game.hero.max){
     const before=game.hero.hp;
-    healHero(Math.min(e.hp,damage)*style.lifesteal);
+    schoolLifesteal(Math.min(e.hp,damage)*style.lifesteal);
     const prior=game.healCue?.until>game.time?game.healCue.amount:0;
     game.healCue={amount:prior+game.hero.hp-before,until:game.time+.93};
     achievementProgress("leech100",game.achievementRun.healed+=game.hero.hp-before);
@@ -611,7 +844,8 @@ function hurt(amount){
     h.inv=.2;effect("ward",h.x,h.y,0,57,0,5,"#ffe8ae",.3);sound("pick");return;
   }
   const oldHp=h.hp;
-  h.hp=Math.max(0,h.hp-amount*(h.iron>0?.5:1)/(1+stat("armor")));
+  const steady=h.hp>=h.max*.8?stat("steadyGuard"):0;
+  h.hp=Math.max(0,h.hp-amount*(h.iron>0?.5:1)/(1+stat("armor")+steady));
   if(h.hp<oldHp)game.achievementRun.hurt++;
   if(!game.boss)recordPressureHit(oldHp-h.hp);
   const grace=stat("grace");
@@ -1003,11 +1237,22 @@ function artCard(id){
   },artRarity[id],battleArt(id)?art.school?"流派战斗":"战斗":"增益",id),swap:needsSwap(id),
     fusionTag:preview?"选后可合成 · "+preview:""};
 }
-function pickWeighted(pool,minimum=0){
+function offerKey(item){return item.type==="基础剑法"?"form:"+game.hero.swordForm:item.illustration||item.name;}
+function pickWeighted(pool,minimum=0,draft=null){
   const available=pool.filter(item=>item.rarity>=minimum);
-  const weights=[33,26,17,8+game.wave,3+game.wave*.52,1+game.wave*.27];
-  let roll=random(0,available.reduce((total,item)=>total+weights[item.rarity],0));
-  return available.find(item=>(roll-=weights[item.rarity])<0)||available.at(-1);
+  const weights=draft?[36,28,18,8+game.wave*.4,2+game.wave*.25,.45+game.wave*.08]:[33,26,17,8+game.wave,3+game.wave*.52,1+game.wave*.27];
+  const weight=item=>{
+    let value=weights[item.rarity];
+    if(draft){
+      const key=offerKey(item),recent=draft.recent;
+      if(recent.at(-1)?.includes(key))value*=.25;
+      else if(recent.at(-2)?.includes(key))value*=.6;
+      if(arts[item.illustration]&&artRank(item.illustration)>=2)value*=.7;
+    }
+    return value;
+  };
+  let roll=random(0,available.reduce((total,item)=>total+weight(item),0));
+  return available.find(item=>(roll-=weight(item))<0)||available.at(-1);
 }
 function swordFormCard(){
   const h=game.hero,form=school().forms[h.swordForm];
@@ -1029,11 +1274,6 @@ function draftChoices(boss=false){
   const support=Object.keys(buffs).map(buffCard);
   const h=game.hero;
   const personal=Object.keys(schoolBuffs[game.school]).filter(schoolBuffAvailable).map(schoolBuffCard);
-  const signature=personal.find(item=>item.illustration===schoolSignature[game.school]);
-  const exclusive=attacks.filter(item=>arts[item.illustration].school===game.school);
-  const recipeParts=schoolFusion()[1].recipe;
-  const progress=exclusive.filter(item=>recipeParts.includes(item.illustration)&&artRank(item.illustration)<2);
-  const ownedProgress=progress.filter(item=>h.arts[item.illustration]);
   const ready=Object.keys(schoolArts).filter(id=>schoolArts[id].recipe&&fusionReady(id)).map(fusionCard);
   const combos=[
     ["tempest","风雨合势","风眼里的敌人受到唤雨伤害时，多受 65% 伤害。",h.arts.wind&&h.arts.rain],
@@ -1042,20 +1282,35 @@ function draftChoices(boss=false){
   ].filter(([id,,,ready])=>ready&&!game.perks.has(id)).map(([id,name,detail])=>
     card(name,detail,(after=()=>{})=>{game.perks.add(id);resume();announce("领悟 · "+name,1.3);hud();after();},3,"增益",id));
   const all=[...attacks,...techniques,...support,...combos,...personal];
-  const highCombat=attacks.filter(item=>item.rarity>=3);
-  const activeUpgrades=attacks.filter(item=>h.arts[item.illustration]);
-  const defensive=support.filter(item=>["vitality","healing","regen","armor","leech","waveHeal","barrier"].includes(item.illustration));
-  const early=support.filter(item=>["qiPower","qiWidth","qiRange","pickup","swordSize","attackSpeed"].includes(item.illustration));
-  const advancing=ownedProgress.length?ownedProgress:progress;
-  const personalPriority=personal.length&&(game.level===2||game.level%3===0||!exclusive.length);
-  const core=personalPriority?personal:advancing.length?advancing:exclusive.length?exclusive:
-    personal.length?personal:activeUpgrades.length?activeUpgrades:attacks;
-  const first=boss?(pickWeighted(ready)||pickWeighted(highCombat.length?highCombat:all,3)):
-    (game.level===3&&signature)||pickWeighted(core.length?core:all);
-  const secondPool=h.hp<h.max*.55?defensive:game.wave===1&&game.level<=5?early:support;
-  const second=pickWeighted(secondPool.filter(item=>item!==first));
-  const third=pickWeighted(all.filter(item=>item!==first&&item!==second));
-  return [first,second,third];
+  if(boss){
+    const first=pickWeighted(ready)||pickWeighted(attacks.filter(item=>item.rarity>=3),3)||pickWeighted(all,3);
+    const second=pickWeighted(support.filter(item=>offerKey(item)!==offerKey(first)));
+    const third=pickWeighted(all.filter(item=>![offerKey(first),offerKey(second)].includes(offerKey(item))));
+    return [first,second,third];
+  }
+  const state=game.draftState??={draws:0,sinceSchool:0,sinceSignature:0,sinceForm:0,sinceRare:0,recent:[]};
+  const ceiling=game.wave===1?3:game.wave===2?4:5;
+  const eligible=items=>items.filter(item=>item.rarity<=ceiling);
+  const pool=eligible(all),owned=eligible(attacks.filter(item=>arts[item.illustration].school===game.school));
+  const schoolPool=[...owned,...eligible(personal)],signature=schoolPool.find(item=>item.illustration===schoolSignature[game.school]);
+  const proposedForm=swordFormCard(),form=proposedForm?.rarity<=ceiling?proposedForm:null;
+  const chosen=[];
+  const pick=(items,minimum=0)=>pickWeighted(eligible(items).filter(item=>!chosen.some(other=>offerKey(other)===offerKey(item))),minimum,state);
+  const chance=Math.random();
+  const first=signature&&state.sinceSignature>=4?signature:state.sinceSchool>=3&&schoolPool.length?pick(schoolPool):
+    pick(chance<.28&&owned.length?owned:chance<.42&&personal.length?personal:attacks)||pick(pool);
+  chosen.push(first);
+  const defensive=support.filter(item=>["vitality","healing","regen","armor","leech","waveHeal","barrier","steadyGuard","dashHeal"].includes(item.illustration));
+  const second=state.sinceRare>=5&&first.rarity<3?pick(pool,3):null;
+  chosen.push(second||pick(h.hp<h.max*.55&&Math.random()<.6?defensive:[...support,...techniques])||pick(pool));
+  chosen.push(form&&(state.sinceForm>=3||Math.random()<.28)?form:pick(pool));
+  const hasSchool=chosen.some(item=>item.type!=="基础剑法"&&exclusiveSchool(item.illustration,item.type)===game.school);
+  state.draws++;state.sinceSchool=hasSchool?0:state.sinceSchool+1;
+  state.sinceSignature=!signature||chosen.includes(signature)?0:state.sinceSignature+1;
+  state.sinceForm=!form||chosen.includes(form)?0:state.sinceForm+1;
+  state.sinceRare=chosen.some(item=>item.rarity>=3)?0:state.sinceRare+1;
+  state.recent.push(chosen.map(offerKey));state.recent=state.recent.slice(-2);
+  return chosen;
 }
 function level(opening=false,bonus=false){
   if(!opening&&!bonus){
@@ -1070,8 +1325,6 @@ function level(opening=false,bonus=false){
   const styleStarts={hidden:["sheathe","stonePierce"],charge:["mountainBreak","trailBlade"],venom:["fangBlade","bloodMist"]};
   const starts=[...styleStarts[game.school],choose(["wind","rain","thunder"])];
   const picks=opening?starts.map(id=>artCard(id)):draftChoices();
-  const sword=opening?null:swordFormCard();
-  if(sword)picks[2]=sword;
   screen("level",opening?"松 风 试 炼":"修 为 · "+game.level+" 级",opening?"选一门起手武学":bonus?"灵机 · 额外三选一":"三选一",
     opening?school().name+" · "+school().formName+"已就绪。选一门战斗武学开打。":"战斗武学 "+battleArtCount()+" / 8 · 满槽可选旧招替换。",
     picks,"按 1 / 2 / 3 或点击选择");
@@ -1122,6 +1375,7 @@ function clock(t){
 }
 function finish(won){
   if(game.mode==="end")return;
+  clearCheckpoint();
   if(won)achievementProgress("win",totalWaves);
   saveAchievements();
   $("notice").hidden=true;
@@ -1133,6 +1387,7 @@ function finish(won){
 }
 function hud(){
   const h=game.hero;
+  $("checkpointStatus").hidden=!checkpointError;
   updateUltimateButton();
   $("hp").textContent="气血 "+Math.ceil(h.hp)+" / "+h.max;
   $("life").style.width=(100*h.hp/h.max)+"%";
@@ -1150,7 +1405,9 @@ function hud(){
     let badge=$("cooldown-"+id);
     if(!badge){
       badge=document.createElement("div");badge.id="cooldown-"+id;badge.className="artStatusItem";
-      badge.style.setProperty("--art-color",["#e9e4d7","#a5e5a2","#a4d1ff","#e1b8ff","#ffc184","#ff9e9c"][artRarity[id]]);
+    const owner=exclusiveSchool(id);
+    badge.dataset.school=owner||"";
+    badge.style.setProperty("--art-color",owner?schools[owner].color:["#e9e4d7","#a5e5a2","#a4d1ff","#e1b8ff","#ffc184","#ff9e9c"][artRarity[id]]);
       badge.append(document.createElement("b"),document.createElement("span"));
       $("artStatus").append(badge);
     }
@@ -1170,8 +1427,8 @@ function hud(){
     $("bossMove").textContent=guardBossStatus(boss);
   }
   $("goal").textContent=boss?bossNames[game.wave-1]+" · 气血 "+Math.ceil(100*boss.hp/boss.max)+"%":
-    game.wave===1&&game.waveTime<16?school().openingHint+" ｜ WASD / 摇杆移动":
-    game.wave===1&&game.waveTime<25?"拾取修为 · WASD / 摇杆移动 · 空格 / 轻功闪避":"";
+    game.wave===1&&game.waveTime<16?(touchViewport.matches?school().openingHint.replace("按空格或点轻功","点轻功"):school().openingHint)+(touchViewport.matches?" ｜ 左手拖动移动":" ｜ WASD / 方向键移动"):
+    game.wave===1&&game.waveTime<25?(touchViewport.matches?"拾取修为 · 左手移动 · 右手轻功闪避":"拾取修为 · WASD 移动 · 空格闪避"):"";
 }
 function enemyTick(e,dt){
   const h=game.hero,d=distance(e,h);
@@ -1239,7 +1496,16 @@ function enemyTick(e,dt){
 }
 function crowd(dt){
   const group=game.units;
-  for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){
+  const cellSize=96,buckets=new Map();
+  for(let i=0;i<group.length;i++){
+    const e=group[i],key=Math.floor(e.x/cellSize)*128+Math.floor(e.y/cellSize);
+    if(!buckets.has(key))buckets.set(key,[]);
+    buckets.get(key).push(i);
+  }
+  for(let i=0;i<group.length;i++){
+    const e=group[i],cx=Math.floor(e.x/cellSize),cy=Math.floor(e.y/cellSize);
+    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++)for(const j of buckets.get((cx+ox)*128+cy+oy)||[]){
+    if(j<=i)continue;
     const a=group[i],b=group[j],gap=(a.r+b.r)*.8;
     const dx=b.x-a.x,dy=b.y-a.y;
     if(Math.abs(dx)>=gap||Math.abs(dy)>=gap)continue;
@@ -1248,6 +1514,7 @@ function crowd(dt){
     if(d<.001){move(b,1,0);continue;}
     const p=Math.min(53*dt,(gap-d)*.32);
     move(a,-dx/d*p,-dy/d*p);move(b,dx/d*p,dy/d*p);
+    }
   }
 }
 
@@ -1261,7 +1528,7 @@ function directEnemies(dt){
     game.motes=game.motes.filter(mote=>mote.pull||
       (Math.abs(mote.x-hero.x)<viewWidth*.95&&Math.abs(mote.y-hero.y)<viewHeight*1.25));
   }
-  const limit=game.boss?20+game.wave:Math.min(154,9+Math.round((84*t/waveLength+(game.wave-1)*6)*game.pressure.scale));
+  const limit=enemyLimit(t);
   if(game.units.length>=limit){
     game.spawnDebt=Math.min(game.spawnDebt,.85);
     return;
@@ -1269,11 +1536,11 @@ function directEnemies(dt){
   const surge=beat?.rate>1?
     (1+(beat.rate-1)*clamp((hero.hp/hero.max-.36)/.39,0,1))/beat.rate:1;
   const rate=game.boss?.72+game.wave*.085:spawnRate(t,game.wave)*game.pressure.scale*surge;
-  game.spawnDebt=Math.min(3,game.spawnDebt+dt*rate);
+  game.spawnDebt=Math.min(5,game.spawnDebt+dt*rate);
   const count=Math.min(Math.floor(game.spawnDebt),Math.max(0,limit-game.units.length));
   if(count<1)return;
   game.spawnDebt-=count;
-  const entry=localEntry(hero,game.waveTime<28?350:420,game.waveTime<28?505:660);
+  const entry=localEntry(hero,game.waveTime<28?300:320,game.waveTime<28?440:500);
   const ranged=beat?.bow??clamp((t-42)/570+(game.wave-1)*.008,0,.19);
   const shield=beat?.shield??clamp((t-21)/675+(game.wave-1)*.013,0,.34);
   for(let i=0;i<count;i++){
@@ -1322,7 +1589,13 @@ function update(dt){
     const from={x:h.x,y:h.y};
     move(h,Math.cos(h.a)*665*dt,Math.sin(h.a)*665*dt);h.dash-=dt;
     onSchoolDash(from,h,false);
-    if(h.dash<=0)onSchoolDash(h.dashStart,h,true);
+    if(h.dash<=0){
+      onSchoolDash(h.dashStart,h,true);
+      if(stat("dashHeal")&&h.hp<h.max&&game.time>=(h.dashHealReadyAt??0)){
+        healHero(Math.min(12,stat("dashHeal")));h.dashHealReadyAt=game.time+6;
+        paintFx("spirit",h.x,h.y,90,0,.6,.4);
+      }
+    }
     sparks(h.x,h.y,"#c8f5e2",2,71);
     if(!reduceMotion)effect("dash",h.x,h.y,h.a,67,0,3,"#b0f8e1",.19);
   }else{
@@ -1650,8 +1923,9 @@ function warning(e){
     ctx.moveTo(0,0);ctx.arc(0,0,burst?402*1.45:r,-angle,angle);ctx.closePath();
   }
   ctx.fillStyle=bow?"#f1855d75":"#e14b3e68";ctx.fill();
-  ctx.strokeStyle="#ffad87";ctx.lineWidth=bow?1.5:3;
-  ctx.setLineDash(e.wind>.32?[11,7]:[]);ctx.stroke();
+  ctx.setLineDash(e.wind>.32?[11,7]:[]);
+  ctx.strokeStyle="#3c1718";ctx.lineWidth=bow?7:9;ctx.stroke();
+  ctx.strokeStyle=e.wind<=.32?"#fff0bb":"#ffad87";ctx.lineWidth=bow?3:4;ctx.stroke();
   if((guard||iron)&&e.windTotal){
     const progress=clamp(1-e.wind/e.windTotal,0,1);
     ctx.fillStyle="#ffd097";ctx.fillRect(-24,-43,48*progress,3);
@@ -1738,12 +2012,24 @@ function drawBossDirection(){
   ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-10,-10);ctx.lineTo(-5,0);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore();
 }
+function drawHeroLocator(){
+  const h=game.hero;
+  ctx.save();ctx.translate(h.x,h.y);
+  ctx.beginPath();ctx.ellipse(0,8,26,16,0,0,TAU);
+  ctx.strokeStyle="#122b2b";ctx.lineWidth=8;ctx.stroke();
+  ctx.strokeStyle="#e2fff1";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#e2fff1";ctx.strokeStyle="#122b2b";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-8,-44);ctx.lineTo(8,-44);ctx.lineTo(0,-33);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
 function draw(dt=0){
   const camera=game.camera;
+  let shakeX=0,shakeY=0;
   ctx.fillStyle="#223737";ctx.fillRect(0,0,viewWidth,viewHeight);ctx.save();
   if(game.shake>0&&!reduceMotion){
     const t=performance.now()/1000,amplitude=game.shake*34;
-    ctx.translate(Math.sin(t*61)*amplitude,Math.cos(t*53)*amplitude*.62);
+    shakeX=Math.sin(t*61)*amplitude;shakeY=Math.cos(t*53)*amplitude*.62;
+    ctx.translate(shakeX,shakeY);
   }
   if(map.complete&&map.naturalWidth){
     const sx=map.naturalWidth/W,sy=map.naturalHeight/H;
@@ -1751,9 +2037,11 @@ function draw(dt=0){
   }
   ctx.fillStyle="#0b262b33";ctx.fillRect(0,0,viewWidth,viewHeight);
   ctx.translate(-camera.x,-camera.y);
+  ctx.save();ctx.globalAlpha=.76;
   drawWindCracks();
   drawSchoolGround();
   for(const zone of game.zones)if(visiblePoint(zone.x,zone.y,zone.radius))drawZone(zone);
+  ctx.restore();
   for(const m of game.motes)if(visiblePoint(m.x,m.y,10)){
     oval(m.x,m.y,8,8,"#fbe18945");oval(m.x,m.y,2.7,4.3,"#fff3aa");
   }
@@ -1764,6 +2052,13 @@ function draw(dt=0){
     if(e.bleed)oval(e.x+e.r*.65,e.y-e.r*.85,2.8,4.1,"#e96258");
   }
   ctx.save();ctx.beginPath();ctx.rect(camera.x,camera.y,viewWidth,viewHeight);ctx.clip();
+  // Render against the battlefield to preserve screen/multiply texture blending, then fade the group.
+  const fxScale=touchViewport.matches?.5:1;
+  if(battleFxCanvas.width!==viewWidth*fxScale){battleFxCanvas.width=viewWidth*fxScale;battleFxCanvas.height=viewHeight*fxScale;}
+  battleFxCtx.clearRect(0,0,battleFxCanvas.width,battleFxCanvas.height);
+  battleFxCtx.drawImage(field,0,0,battleFxCanvas.width,battleFxCanvas.height);
+  const battlefield=ctx;ctx=battleFxCtx;
+  ctx.save();ctx.scale(fxScale,fxScale);ctx.translate(shakeX-camera.x,shakeY-camera.y);
   for(const zone of game.zones)if(visiblePoint(zone.x,zone.y,zone.radius))drawZone(zone,true);
   drawTextures();
   for(const v of game.vfx)drawEffect(v);
@@ -1772,6 +2067,10 @@ function draw(dt=0){
   drawOrbits();
 
   drawDust();
+  ctx.restore();
+  ctx=battlefield;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=touchViewport.matches?.55:.65;
+  ctx.drawImage(battleFxCanvas,0,0,viewWidth,viewHeight);ctx.restore();
   ctx.restore();
   if(game.pulse>0&&!reduceMotion){
     ctx.strokeStyle=game.pulseColor;ctx.globalAlpha=game.pulse*.64;
@@ -1782,6 +2081,7 @@ function draw(dt=0){
     ctx.strokeStyle=b.color||"#ffd29f";ctx.lineWidth=b.color?4:3;
     ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(b.a)*17,b.y-Math.sin(b.a)*17);ctx.stroke();
   }
+  drawHeroLocator();
   figure(game.hero,true,dt);
   ctx.restore();
   drawUltimate();
@@ -1801,6 +2101,7 @@ function draw(dt=0){
 const selectionKeys=["1","2","3","4","5","6","7","8","9"];
 const handled=new Set(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","escape"," ","u","q",...selectionKeys]);
 window.addEventListener("keydown",event=>{
+  if($("schoolDetail").open)return;
   const key=event.key.toLowerCase();
   if(layoutBlocked){
     if(key==="escape"&&pendingLandscapeStart)menu();
@@ -1868,5 +2169,18 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+window.render_game_to_text=()=>JSON.stringify({
+  coordinates:"world pixels, origin top-left, x right, y down",mode:game.mode,layoutBlocked,
+  wave:game.wave,waveSeconds:game.waveTime,checkpointWave:readCheckpoint()?.state.wave??null,
+  school:game.school,hero:{x:game.hero.x,y:game.hero.y,hp:game.hero.hp,max:game.hero.max,arts:game.hero.arts,
+    dodgeCooldown:game.hero.cd,ultimateCooldown:ultimateRemaining()},
+  enemies:game.units.filter(e=>e.hp>0&&visiblePoint(e.x,e.y)).slice(0,20).map(e=>({kind:e.kind,x:e.x,y:e.y,hp:e.hp,warning:e.wind})),
+  kills:game.kills,choices:options.map(o=>o.textContent),detailOpen:$("schoolDetail").open
+});
+window.advanceTime=ms=>{
+  const steps=Math.max(1,Math.ceil(ms/(1000/60))),dt=ms/1000/steps;
+  for(let i=0;i<steps;i++)if(!layoutBlocked&&game.mode==="play")update(Math.min(dt,.04));
+  if(game.mode!=="menu")draw(0);
+};
 </script>
 </html>

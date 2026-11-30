@@ -46,7 +46,7 @@ function paintFighter(e,hero,dt){
   const sheet=selected?skin.sheet:fighterSheet;
   const {pose,striking}=renderPose(e,hero,dt);
   const heavy=e.kind==="boss"||e.kind==="elite";
-  const size=hero?46:e.kind==="boss"?78:e.kind==="elite"?58:e.kind==="shield"?49:e.kind==="bow"?44:41;
+  const size=hero?62:e.kind==="boss"?88:e.kind==="elite"?68:e.kind==="shield"?57:e.kind==="bow"?52:49;
   const pace=clamp(pose.pace/(hero?250:145),0,1);
   const stride=reduceMotion?0:Math.sin(pose.phase);
   const bob=reduceMotion?0:Math.abs(stride)*pace*(hero?2.3:1.6);
