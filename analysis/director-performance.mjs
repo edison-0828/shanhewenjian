@@ -1,10 +1,7 @@
-import {createRequire} from 'node:module';
 import {join,resolve} from 'node:path';
-import {homedir} from 'node:os';
 import {mkdirSync,writeFileSync} from 'node:fs';
+import {chromium} from 'playwright';
 const root=resolve(import.meta.dirname,'..'),out=join(root,'outputs','director');mkdirSync(out,{recursive:true});
-const require=createRequire(join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','develop-web-game','scripts','web_game_playwright_client.js'));
-const {chromium}=require('playwright');
 const count=Number(process.argv[2]||180),version=process.argv[3]||'after';
 const browser=await chromium.launch({headless:true});
 try{

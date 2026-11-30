@@ -42,3 +42,8 @@ __pycache__/
 !/work/pixelfx-tornado/LICENSE
 !/work/pixelfx-tornado/NOTICE.md
 !/work/pixelfx-tornado/REVISION
+
+/node_modules/
+/test-results/
+/playwright-report/
+/playwright/.cache/

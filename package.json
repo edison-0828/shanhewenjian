@@ -1,0 +1,17 @@
+{
+  "name": "jianzou-pianfeng",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "python work/build.py",
+    "test:smoke": "node work/smoke.mjs --h5 --real-time",
+    "test:director": "node analysis/director-eval.mjs after 4 campaign",
+    "test:balance": "node analysis/balance.mjs verify 48 3"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
