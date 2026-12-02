@@ -10,9 +10,21 @@ const fighterSkins={
   charge:{sheet:schoolHeroSheet,row:0,ring:"#f7cc85"},
   venom:{sheet:schoolHeroSheet,row:1,ring:"#aaf073"}
 };
+let fighterFlash=null;
+function flashSheet(){
+  if(fighterFlash||!fighterSheet.complete||!fighterSheet.naturalWidth)return fighterFlash;
+  const canvas=document.createElement("canvas");
+  canvas.width=fighterSheet.naturalWidth;canvas.height=fighterSheet.naturalHeight;
+  const paint=canvas.getContext("2d");
+  paint.drawImage(fighterSheet,0,0);
+  paint.globalCompositeOperation="source-in";paint.fillStyle="#fffbef";
+  paint.fillRect(0,0,canvas.width,canvas.height);
+  canvas.naturalWidth=canvas.width;canvas.naturalHeight=canvas.height;
+  return fighterFlash=canvas;
+}
 function drawSpriteCell(sheet,tile,size,dx,dy,stretch=1){
   const cellWidth=sheet.naturalWidth/4,cellHeight=sheet.naturalHeight/2;
-  const [anchorX,anchorY]=sheet===fighterSheet?spriteAnchors[tile]:[220/472,269/472];
+  const [anchorX,anchorY]=sheet===fighterSheet||sheet===fighterFlash?spriteAnchors[tile]:[220/472,269/472];
   const height=size*stretch;
   ctx.drawImage(sheet,(tile%4)*cellWidth,Math.floor(tile/4)*cellHeight,cellWidth,cellHeight,
     dx-size*anchorX,dy-height*anchorY,size,height);
@@ -52,7 +64,7 @@ function paintFighter(e,hero,dt){
   const bob=reduceMotion?0:Math.abs(stride)*pace*(hero?2.3:1.6);
   const wobble=reduceMotion?0:stride*pace*.065;
   const swing=striking?clamp((e.strikeUntil-game.time)/.21,0,1):0;
-  const recoil=!hero&&!reduceMotion?Math.max(0,e.flash)*10:0;
+  const recoil=!hero&&!reduceMotion?Math.max(0,e.flash)*38:0;
   const lift=e.wind>0?Math.min(1.8,e.wind*3):0;
   const tile=hero?((selected?skin.row:0)*4+(striking?3:pace>.28?(stride>=0?1:2):0)):enemySprites[e.kind];
   ctx.save();
@@ -70,12 +82,17 @@ function paintFighter(e,hero,dt){
     }
   }
   const offsetY=lift+recoil-bob-(striking?Math.sin(swing*Math.PI)*5:0);
-  const stretch=1+(striking?.055:pace*.03)*Math.abs(stride);
+  const squash=!hero&&!reduceMotion?1-Math.max(0,e.flash)*.85:1;
+  const stretch=(1+(striking?.055:pace*.03)*Math.abs(stride))*squash;
   ctx.globalAlpha=hero&&e.inv>0&&!reduceMotion?.82+.18*Math.sin(game.time*25)**2:1;
   drawSpriteCell(sheet,tile,size,wobble*12,offsetY,stretch);
-  if((heavy&&e.flash>0)||(hero&&striking&&swing>.38)){
+  const white=!hero&&e.flash>0&&flashSheet();
+  if(white){
+    ctx.globalAlpha=Math.min(heavy?.7:.85,e.flash*6.5);
+    drawSpriteCell(white,tile,size,wobble*12,offsetY,stretch);
+  }else if(hero&&striking&&swing>.38){
     ctx.globalCompositeOperation="screen";
-    ctx.globalAlpha=heavy?Math.min(.55,e.flash*4):.26;
+    ctx.globalAlpha=.26;
     drawSpriteCell(sheet,tile,size,wobble*12-1,offsetY-1,stretch);
   }
   ctx.restore();

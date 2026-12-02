@@ -59,6 +59,7 @@ function prepareGuardMove(e){
   e.rushRange=e.attackStyle==="rush"?guardRushRange(e):0;
 }
 function guardBossStatus(boss){
+  if(bossKit(boss))return bossKitStatus(boss);
   if(starHerald(boss)){
     if(boss.recoverUntil>game.time)return "星阵已散 · 追上反打";
     if(boss.wind>0)return starMoves[boss.attackStyle]?.label||"";
@@ -205,11 +206,11 @@ function samplePressure(dt){
 function spawnRate(seconds,wave=1){
   const progress=clamp(seconds/waveLength,0,1);
   const opener=(wave===1?.87:1)*(waveBeat(seconds,wave)?.rate??1);
-  return swarmDensity*(.62+2.75*(1-Math.exp(-seconds/54))+6.65*Math.pow(progress,1.55))*opener*(1+(wave-1)*.048);
+  return swarmDensity*(.62+2.75*(1-Math.exp(-seconds/54))+6.65*Math.pow(progress,1.55))*opener*(1+(wave-1)*.048)*(game.waveMod?.rate??1);
 }
 function enemyLimit(seconds=game.waveTime){
   if(game.boss)return 26+game.wave;
-  return Math.min(lowFx?180:220,18+Math.round((115*seconds/waveLength+(game.wave-1)*8)*game.pressure.scale));
+  return Math.min(lowFx?180:220,18+Math.round((115*seconds/waveLength+(game.wave-1)*8)*game.pressure.scale*(game.waveMod?.rate??1)));
 }
 function bossStartingHealth(wave){
   let power=0;
@@ -229,5 +230,5 @@ function openingMomentum(){
 }
 function xpMultiplier(){
   const bonus=stat("xp");
-  return 1+bonus/(1+bonus*.62);
+  return (1+bonus/(1+bonus*.62))*(1+metaValue("insight"))*(game.waveMod?.xp??1);
 }

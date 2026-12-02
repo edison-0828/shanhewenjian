@@ -73,3 +73,40 @@ Original prompt: 好 先优化123（波次存档续玩、战斗辨识度、手�
 - Removed numeric prefixes only from school selection cards; changed its footer to 点击选择流派. Keyboard shortcuts and numbered combat-upgrade choices remain functional.
 - Added a dedicated schoolName style: bold900, 20–30px responsive type, wider spacing, and an18px compact-landscape override. Other card titles retain their existing styles.
 - Rebuilt preview and renamed H5 ZIP. Passed H5 smoke regression, source syntax, diff whitespace and ZIP CRC checks. Ran skill Playwright client and inspected state/canvas capture, then inspected full desktop and mobile school-page screenshots from smoke (skill canvas capture omits DOM overlay). Names are prominent and fit mobile landscape cards.
+
+## Follow-up: TapTap H5 archive root correction (2026-12-01)
+
+- User reported archive root had3 entries. Confirmed old ZIP directly contained index.html, assets/ and licenses/; TapTap materials skill requires one top-level game folder and its first-level index.html.
+- Updated build.py to package every file under game/, retaining relative resource paths and the existing unwrapped local h5-stage development preview. Added ZIP CRC/top-level-folder/entry assertions to the builder and corrected README packaging instructions.
+- Rebuilt latest source into outputs/jianzou-pianfeng-h5.zip and delivery copy outputs/jianzou-pianfeng-h5-20261201.zip. Verified14 files, one root game/, game/index.html,12 relative image references, no unresolved placeholders, script syntax and diff whitespace.
+- Extracted delivered archive into work/h5-archive-check and tested its actual entry in mobile-landscape Chromium: title, start, school choice, initial art choice and live combat passed with no page/request errors. Screenshot work/package-check.png; helper scripts/verify-h5-package.mjs is local/ignored.
+- CLI upload dry-run could not run archive preflight because no app-id is configured; no IDs invented and no upload performed. Local structure checks and extracted-package browser test passed.
+
+## Follow-up: meta progression (心法) and between-wave encounters (江湖奇遇) (2026-12-02)
+
+- New work/meta.js (build placeholder __META__). Insight currency settled in finish(): 6 + 4/wave reached + 10/boss cleared + kills/250 (cap 60) + 40 on win + encounter bonuses; stored in localStorage jianzou-pianfeng-meta-v1, independent of checkpoint and achievement keys.
+- Seven-node tree on a fourth home entrance 心法: rootBone (+8 max HP/rank), swordIntent (+3% damage, additive with 剑心), lightStep (+0.06 dash-rate term), insight (+5% XP multiplier), fortune (draft rerolls per run), ironSkin (+1 wave-start guard), rebirth (+1 涅槃). Full refund via 散功重修. Levels snapshot into game.meta in beginBattle, so checkpoints keep their run's values and old saves read as zero.
+- Boss prize now flows into openEncounter (waves 1–9). Five encounters, three offered: seclusion (+1 rank to an equipped battle art), library (−30% current HP, extra boss prize), apothecary (+12 max HP, full heal), arena (two elites at next wave start, +15 insight on boss kill), innerDemon (non-boss HP ×1.3, spawn rate and live limit ×1.2, XP ×1.4, +30 insight on boss kill). game.waveMod lives in the checkpointed state and clears on boss defeat. HUD phase shows 擂台/心魔.
+- Level draft gains a 4th "机缘 · 换一批" button only while game.rerolls>0; key 4 also triggers it.
+- Layout: meta page uses cover background, 4-column cards, compact landscape mode for ≤500px heights; home switches to a 2×2 grid at ≤300px height; landscape ≤500px tightened so the hint no longer clips.
+- Smoke updated for four home entrances and encounter step; added meta purchase/persistence/disabled/apply/damage/dash/XP/reroll/settlement/refund tests and all five encounters. Full --h5 --real-time regression passed (one earlier run hit the random-draw "rank cap" assertion, which passed on rerun; that path is unchanged). Screenshots reviewed at 1440×810, 844×390, 568×256 (meta page scrolls at 568×256).
+- Not yet done: insight/cost tuning against real players, balance harness runs with non-zero meta, unique mechanics for bosses 4–10.
+
+## Follow-up: unique kits for bosses 4–10 (2026-12-02)
+
+- New work/boss-moves.js (placeholder __BOSS_MOVES__). bossKit(e) applies to wave ≥4 bosses; waves 1–3 keep 守山客/铁衣客/飞星使 code. Moves are data: shapes (line/circle/cone/ring) locked at wind start, wind, opening, power (+1.6/wave), chill, fx, optional prepare/after/next. Generic startBossMove/resolveBossKit/drawBossKitWarning/bossKitStatus/inShape.
+- Kits: 4 cleave(+fierce back swing)/quake ring; 5 flame palm cone leaving 3 fire pools/ember rain circles leaving embers; 6 12-lane blade wheel firing bolts (fierce second offset wheel)/blink strike circle at hero with boss relocation; 7 frost nova (2.6s chill)/three ice lanes leaving chill ground; 8 palm trail 3 (fierce 4) chasing circles/golden bell (2.6s wind, damage ×0.25, burst at end); 9 thunder lance 2 (fierce 3)/thunder field two rounds; 10 rotates mixed moves, separate fierce sequence. Fierce at ≤50% HP announces once, wind ×0.9.
+- game.bossHazards (burn ticks every 0.6s; chill sets hero.chillUntil, pace ×0.62) ticked in update, drawn under units with boss colour ring, bell glow and hero frost ring; cleared with hero chill on boss defeat. Kit openings take ×1.15 damage like 守山客.
+- analysis/balance-engine.js threatAt reads kit shapes via inShape; it does not yet avoid lingering ground hazards.
+- Added smoke coverage for all seven kits (status text, telegraph damage or bolts, chains/openings), quake safe centre, fire ground cadence, blink relocation, chill slowdown, bell reduction/opening bonus, palm count, lance repeat, final rotation, hazard cleanup. Full --h5 --real-time regression passed. Telegraph screenshots reviewed for every kit move.
+- Not yet done: human tuning of boss damage/wind and balance campaigns for waves 4–10 with the new kits; unique boss sprites (all bosses share the fighter sheet, distinguished by coloured ground ring and telegraph colour).
+
+## Follow-up: hit feedback and sound (2026-12-02)
+
+- New work/juice.js (placeholder __JUICE__, sound map __SFX__). 15 generated sound effects in work/sfx/*.mp3 (TapTap Maker batch_sound_effects, generated through the bound D:\game-studio-maker project and moved here). build.py inlines them as data URIs in the preview and ships assets/sfx/*.mp3 in the H5 zip. sound() plays a decoded sample first (per-name gap, pitch jitter, 8/14 voice cap) and falls back to the old oscillator presets.
+- Damage numbers only for elites, bosses, heavy hits and hits >= 40+8*wave; elite/boss hits within 0.16s merge; capped at remaining HP; 14/24 on screen.
+- Every enemy gets a white silhouette flash (cached fighterFlash sheet), squash and stronger recoil. Kills throw a fading corpse along the hit angle and leave an ink splat. Elite kill: 0.1s hit-stop, shake, flourish. Chain milestones: 0.06s hit-stop. Heavy-hit stop throttled to 0.25s; stop now runs the sim at 0.12 speed (was 0.42).
+- Boss death: bossFall() sweeps remaining enemies, big burst, 0.5 game-seconds at 0.3 speed, then defeatBoss(). Ultimate finishers still call defeatBoss directly.
+- Level up plays a chime when the draft opens and blasts nearby enemies back (no damage) when play resumes. XP pickup chime rises with the pickup streak.
+- Effect layer composite opacity .55/.65 -> .78/.84; textured sword-qi .61 -> .78.
+- Smoke: boss-prize loop now passes through the boss fall; new hit-feedback block decodes all 15 sounds (duration/peak) and checks numbers, flash, corpses, ink, hit-stop, merge, expiry, level blast. Full --h5 --real-time regression passed.

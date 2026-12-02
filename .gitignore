@@ -14,6 +14,10 @@ __pycache__/
 !/work/combat-vfx.js
 !/work/difficulty.js
 !/work/fighter-motion.js
+!/work/meta.js
+!/work/boss-moves.js
+!/work/juice.js
+!/work/sfx/
 !/work/ordinary-arts.js
 !/work/pause-book.js
 !/work/smoke.mjs

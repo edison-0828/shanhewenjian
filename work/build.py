@@ -1,3 +1,4 @@
+import json
 from base64 import b64encode
 from io import BytesIO
 from pathlib import Path
@@ -81,7 +82,14 @@ template = (work / "game.html").read_text(encoding="utf-8-sig").replace(
     "__ULTIMATE_SCHOOLS__", (work / "ultimate-schools.js").read_text(encoding="utf-8")
 ).replace(
     "__ACHIEVEMENTS__", (work / "achievements.js").read_text(encoding="utf-8")
+).replace(
+    "__META__", (work / "meta.js").read_text(encoding="utf-8")
+).replace(
+    "__BOSS_MOVES__", (work / "boss-moves.js").read_text(encoding="utf-8")
+).replace(
+    "__JUICE__", (work / "juice.js").read_text(encoding="utf-8")
 )
+sound_effects = {path.stem: path.read_bytes() for path in sorted((work / "sfx").glob("*.mp3"))}
 dragon_buffer = BytesIO()
 with Image.open(work / "ink-dragon.png") as original:
     dragon = original.convert("RGBA")
@@ -104,6 +112,9 @@ preview = preview.replace("__FIGHTER_SHEET__", inline(fighter_sheet, "webp"))
 preview = preview.replace("__SCHOOL_HEROES__", inline(school_heroes, "webp"))
 preview = preview.replace("__WEATHER_SHEET__", inline(weather_sheet, "webp"))
 preview = preview.replace("__PIXELFX_WIND__", inline(pixelfx_wind, "webp"))
+preview = preview.replace("__SFX__", json.dumps(
+    {name: "data:audio/mpeg;base64," + b64encode(data).decode("ascii") for name, data in sound_effects.items()}
+))
 preview = preview.replace("</html>", "<!--\n" + pixelfx_attribution + "\n-->\n</html>")
 (outputs / "night-ferry.html").write_text(preview, encoding="utf-8")
 
@@ -119,6 +130,7 @@ page = page.replace("__FIGHTER_SHEET__", "./assets/fighter-sheet.webp")
 page = page.replace("__SCHOOL_HEROES__", "./assets/school-heroes.webp")
 page = page.replace("__WEATHER_SHEET__", "./assets/weather-sheet.webp")
 page = page.replace("__PIXELFX_WIND__", "./assets/pixelfx-wind.webp")
+page = page.replace("__SFX__", json.dumps({name: f"./assets/sfx/{name}.mp3" for name in sound_effects}))
 files = {
     "index.html": page.encode(),
     "assets/training-ground.jpg": map_image,
@@ -130,13 +142,20 @@ files = {
     "assets/weather-sheet.webp": weather_sheet,
     "assets/pixelfx-wind.webp": pixelfx_wind,
     "licenses/pixelfx.txt": pixelfx_attribution.encode(),
-    **dict(card_sheets.values())
+    **dict(card_sheets.values()),
+    **{f"assets/sfx/{name}.mp3": data for name, data in sound_effects.items()}
 }
 with ZipFile(outputs / "jianzou-pianfeng-h5.zip", "w", compression=ZIP_DEFLATED) as package:
+    # TapTap requires exactly one game folder at the archive root.
     for name, data in files.items():
-        package.writestr(name, data)
+        package.writestr("game/" + name, data)
         target = stage / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+
+with ZipFile(outputs / "jianzou-pianfeng-h5.zip") as package:
+    assert package.testzip() is None, "H5 archive checksum failed"
+    assert {name.split("/", 1)[0] for name in package.namelist()} == {"game"}
+    assert "game/index.html" in package.namelist(), "Missing TapTap game entry"
 
 (work / "check-game.js").write_text(template.split("<script>", 1)[1].split("</script>", 1)[0], encoding="utf-8")

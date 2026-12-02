@@ -41,6 +41,20 @@
 .overlay.lineup #options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .overlay.lineup #options>button:not(.card){grid-column:1/-1;justify-self:center}
 .overlay.lineup .panel{padding:clamp(6px,1.6vw,25px)}
+.card:disabled{cursor:default;filter:saturate(.45) brightness(.82)}
+.overlay.metaPage{background:linear-gradient(100deg,#102629f2,#163434e0),var(--cover-art) center/cover}
+.overlay.metaPage .panel{width:min(900px,95%);background:#132a2bdb}
+@media(max-height:500px) and (orientation:landscape){
+  .overlay.metaPage .panel{padding:6px 10px}
+  .overlay.metaPage .seal{display:none}.overlay.metaPage h2{font-size:22px;margin:0}
+  .overlay.metaPage #text{font-size:11px;margin:.15em 0 .45em}
+  .overlay.metaPage #options{gap:5px}.overlay.metaPage .card{font-size:10px;padding:4px 6px}
+  .overlay.metaPage #options>button:not(.card){grid-column:span 2;justify-self:stretch;min-height:36px;padding:4px}
+  .overlay.metaPage .hint{display:none}
+}
+.overlay.pack #options:has(>button:not(.card)){flex-wrap:wrap}
+.overlay.pack #options:has(>button:not(.card))>.card{flex-basis:0}
+.overlay.pack #options>button:not(.card){order:9;flex:0 0 100%;background:#1b302ccc;border-style:dashed;color:#f3dfae;font-size:clamp(10px,1.3vw,15px)}
 .overlay.paused .panel{width:min(870px,95%);max-height:95%;padding:clamp(7px,1.6vw,24px);overflow:auto;background:linear-gradient(145deg,#223533,#162624 74%)}
 .overlay.paused h2{font-size:clamp(17px,2.6vw,39px)}
 #pauseBook{display:grid;grid-template-columns:1.4fr 1fr;gap:clamp(6px,1.15vw,16px);text-align:left;margin:.6em 0 .85em;min-height:0}
@@ -269,10 +283,14 @@ main.ledgerPage #badgeBook{position:absolute;inset:122px 36px 36px;max-height:no
   #badgeDetail{padding:12px;gap:6px}.ledgerGrade{font-size:9px}.ledgerDetailArt{height:70px}
   #badgeDetail h3{font-size:20px}#badgeDetail p{font-size:11px;line-height:1.6}
   .ledgerStatus{font-size:10px}#badgePin{min-height:36px;font-size:12px}.ledgerNote{display:none}
+  main.titleScreen #options{gap:6px}
+  main.titleScreen #options button{padding-top:5px;padding-bottom:5px}
+  main.titleScreen #options button small{margin-top:2px}
 }
 @media(max-height:300px) and (orientation:landscape){
-  main.titleScreen .panel{width:36%;margin-left:6vw}
-  main.titleScreen #options{gap:5px}main.titleScreen #options button{min-height:44px;padding:6px 32px 6px 12px}
+  main.titleScreen .panel{width:50%;margin-left:5vw}
+  main.titleScreen #options{display:grid;grid-template-columns:1fr 1fr;gap:5px}main.titleScreen #options button{min-height:44px;padding:5px 8px}
+  main.titleScreen .menuArrow{display:none}
   main.titleScreen #options button strong{font-size:14px}main.titleScreen #options button small{font-size:9px;margin-top:3px}
   main.titleScreen #text{margin:.35em 0 .6em;font-size:10px}
   main.titleScreen #featuredBadges{display:none}main.titleScreen .hint{margin:.7em 0 0;font-size:9px}
@@ -416,8 +434,9 @@ function clearCheckpoint(){
 function continueTrial(){
   const saved=readCheckpoint();
   if(!saved){menu();return;}
-  try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch(_){}
+  try{audio??=new AudioContext();audio.resume().catch(()=>{});loadSfx();}catch(_){}
   game=saved.state;checkpointWave=game.wave;pointer=null;keys.clear();
+  Object.assign(game,{popups:[],corpses:[],splats:[],bossFall:null});
   checkpointError=false;game.achievementRun.queue=[];game.achievementRun.toast=null;
   game.hero.inv=Math.max(game.hero.inv,2);game.shake=0;game.stop=0;
   $("hud").hidden=false;$("notice").hidden=true;$("artStatus").replaceChildren();
@@ -522,6 +541,7 @@ function fresh(){
      elite:false,boss:false,notice:0,shake:0,stop:0,lastStop:-1,hudAt:0,waveLeadAt:-1,firstWaveSide:1,secondWaveEntry:null,schoolCue:null,healCue:null,
      chain:0,bestChain:0,chainTime:0,stamp:0,pulse:0,pulseColor:"#ffe5b2",ultimateFx:null,
     buffRanks:{},rebirth:0,fortuneProgress:0,bonusDrafts:0,pressure:freshPressure(),respite:0,
+    meta:{},rerolls:0,waveMod:null,insightBonus:0,bossHazards:[],popups:[],corpses:[],splats:[],bossFall:null,
     units:[],motes:[],vfx:[],textures:[],dust:[],bolts:[],qi:[],zones:[],swordArrays:[],strikes:[],orbits:[],cracks:[],
      perks:new Set(),reserve:{},achievementRun:freshAchievements(),draftState:{draws:0,sinceSchool:0,sinceSignature:0,sinceForm:0,sinceRare:0,recent:[]},
     hero:{...startPoint,a:-Math.PI/2,hp:115,max:115,inv:2.8,dash:0,cd:0,recharge:2.5,pace:238,guard:0,swift:0,iron:0,reflect:0,
@@ -540,10 +560,11 @@ function screen(mode,seal,title,body,choices,hint="",replay=false){
   restoreScreen=()=>screen(mode,seal,title,body,choices,hint,true);
   gameStage.classList.toggle("titleScreen",mode==="menu");
   const overlay=$("overlay");
-  const pack=mode==="level"||mode==="bossPrize"||mode==="school";
+  const pack=mode==="level"||mode==="bossPrize"||mode==="school"||mode==="encounter";
   overlay.classList.toggle("pack",pack);
   overlay.classList.toggle("deal",pack&&!replay);
-  overlay.classList.toggle("lineup",mode==="lineup"||mode==="replace");
+  overlay.classList.toggle("lineup",mode==="lineup"||mode==="replace"||mode==="meta");
+  overlay.classList.toggle("metaPage",mode==="meta");
   overlay.classList.toggle("paused",mode==="pause");
   overlay.classList.toggle("badgeScreen",mode==="achievements"||mode==="end");
   $("pauseBook").hidden=mode!=="pause";
@@ -561,14 +582,14 @@ function screen(mode,seal,title,body,choices,hint="",replay=false){
     b.disabled=disabled;
     if(detail){
       b.className="card";const label=document.createElement("strong");
-      const owner=mode==="school"?schoolId:exclusiveSchool(illustration,type);
+      const owner=mode==="school"?schoolId:mode==="meta"?null:exclusiveSchool(illustration,type);
       if(owner){b.classList.add("exclusive");b.dataset.school=owner;b.style.setProperty("--school-edge",schools[owner].color);}
       if(mode==="school")label.className="schoolName";
       label.textContent=(mode!=="school"&&index<9?(index+1)+" · ":"")+name;b.append(label);
       if(Number.isInteger(rarity)){
         b.dataset.rarity=rarity;
         const grade=document.createElement("small");grade.className="quality";
-        grade.textContent=mode==="school"?type:rarityNames[rarity]+" · "+(owner?schools[owner].name+"专属":type);
+        grade.textContent=mode==="school"||mode==="meta"||type.startsWith("江湖奇遇")?type:rarityNames[rarity]+" · "+(owner?schools[owner].name+"专属":type);
         b.append(grade);
         if(pack){
           const art=document.createElement("span");art.className="cardArt";
@@ -629,16 +650,18 @@ function menu(){
   screen("menu","国 风 武 侠 · 肉 鸽 试 炼","剑走偏锋","择一脉剑法，赴一场江湖。",
     [{name:"开始游戏",action:()=>start(true)},
       {name:"继续游戏",action:continueTrial,disabled:!saved},
+      {name:"心法",action:openMetaTree},
       {name:"江湖录",action:openAchievementBook}],
     touchViewport.matches?"建议横屏游玩 · 左手移动，右手出招":"WASD 移动 · 空格轻功 · Q 必杀");
   const subtitles=[saved?"开启新试炼 · 替换当前存档":"选择流派 · 开启新的试炼",
     saved?"读取存档 · "+schools[saved.state.school].name+" · 第 "+saved.state.wave+" 波":"读取存档 · 暂无可用存档",
+    "局外修炼 · 现有悟性 "+metaRecord.insight,
     "三派武学 · 徽章收藏"];
   for(const [index,button] of options.entries()){
     const label=document.createElement("strong"),sub=document.createElement("small"),arrow=document.createElement("span");
-    label.textContent=["开始游戏","继续游戏","江湖录"][index];sub.textContent=subtitles[index];
+    label.textContent=["开始游戏","继续游戏","心法","江湖录"][index];sub.textContent=subtitles[index];
     arrow.className="menuArrow";arrow.textContent=index===0?"↗":"›";
-    button.replaceChildren(label,sub,arrow);button.dataset.menu=["start","continue","records"][index];
+    button.replaceChildren(label,sub,arrow);button.dataset.menu=["start","continue","meta","records"][index];
   }
   showFeaturedBadges();
 }
@@ -648,7 +671,7 @@ function resume(){
   updateUltimateButton();
 }
 function start(selectSchool=false){
-  try{audio??=new AudioContext();audio.resume().catch(()=>{});}catch(_){}
+  try{audio??=new AudioContext();audio.resume().catch(()=>{});loadSfx();}catch(_){}
   if(selectSchool&&touchViewport.matches&&portraitViewport.matches&&game.mode==="menu"){
     pendingLandscapeStart=true;syncH5Layout();return;
   }
@@ -657,6 +680,7 @@ function start(selectSchool=false){
   if(selectSchool)schoolSelection();else beginBattle();
 }
 function beginBattle(){
+  applyMetaToRun();
   $("hud").hidden=false;
   resume();
   for(let i=0;i<8;i++)spawn("sword",i);
@@ -675,10 +699,12 @@ function announce(text,seconds=2.5){
 }
 function sound(name){
   if(muted||audio?.state!=="running")return;
+  if(playSample(name))return;
+  name=synthAlias[name]??name;
   const now=audio.currentTime;
   if(name==="hit"&&now-lastHit<.09)return;
   if(name==="hit")lastHit=now;
-  const [type,high,low,vol,duration]={
+  const preset={
     hit:["triangle",138,45,.09,.11],blade:["sine",650,175,.045,.15],
     art:["triangle",495,67,.105,.35],pick:["sine",620,930,.045,.15],
     combo:["triangle",290,74,.12,.28],
@@ -690,6 +716,8 @@ function sound(name){
     ordinary:["triangle",679,222,.043,.21],
     dash:["sine",256,95,.075,.13],hurt:["triangle",123,55,.12,.22]
   }[name];
+  if(!preset)return;
+  const [type,high,low,vol,duration]=preset;
   const tone=audio.createOscillator(), gain=audio.createGain();
   tone.type=type;tone.frequency.setValueAtTime(high,now);
   tone.frequency.exponentialRampToValueAtTime(low,now+duration);
@@ -710,7 +738,7 @@ function dodge(){
   h.dashAngle=h.a;h.dashStart={x:h.x,y:h.y};
   const extension=stat("dashTime");
   h.dash=.22+extension/(1+extension*3.5);h.inv=h.dash+.1;
-  h.cd=.38+(h.recharge-.38)/(1+stat("dashRate"));sound("dash");
+  h.cd=.38+(h.recharge-.38)/(1+stat("dashRate")+metaValue("lightStep"));sound("dash");
   effect("arc",h.x,h.y,h.a,63,1.45,12,"#ceffeb",.24);
 }
 function localEntry(hero,distanceMin,distanceMax,preferVisible=false){
@@ -738,7 +766,7 @@ function spawn(kind,index=null,entry=null){
   const [baseHp,baseSpeed,r,xp]={sword:[27,108,10,1],shield:[65,72,13,3],bow:[36,70,11,2],
     elite:[280,114,17,8],boss:[960,119,23,20]}[kind];
   const growth=game.wave-1;
-  const hp=kind==="boss"?bossStartingHealth(game.wave):Math.round(baseHp*(1+growth*.13));
+  const hp=kind==="boss"?bossStartingHealth(game.wave):Math.round(baseHp*(1+growth*.13)*(game.waveMod?.hp??1));
   const speed=baseSpeed*(1+growth*.019);
   const h=game.hero;
   let x,y;
@@ -771,9 +799,9 @@ function hit(e,power,a,force,pierce=false,heavy=false,damageOverTime=false){
   const exposed=e.armorMark>game.time?e.armorAmp*(e.kind==="sword"||e.kind==="bow"?.5:1):0;
   const schoolDamage=(style.attackBonus??0)+
     (e.kind==="boss"||e.kind==="elite"?style.eliteBossBonus??0:0);
-  const opening=e.recoverUntil>game.time?(ironKeeper(e)?1.2:mountainGuard(e)?1.15:1):1;
+  const opening=(e.recoverUntil>game.time?(ironKeeper(e)?1.2:mountainGuard(e)||bossKit(e)?1.15:1):1)*(e.bellUntil>game.time?.25:1);
   const commonBonus=(e.hp>=e.max*.8?stat("openingStrike"):0)+(game.hero.hp<=game.hero.max*.35?stat("lastStand"):0);
-  const damage=power*(blocked?.4:ironBlock?.6:1)*(1+stat("edge")+targetBonus+execution+exposed+commonBonus)*(1+schoolDamage)*opening;
+  const damage=power*(blocked?.4:ironBlock?.6:1)*(1+stat("edge")+metaValue("swordIntent")+targetBonus+execution+exposed+commonBonus)*(1+schoolDamage)*opening;
   if(style.lifesteal&&damage>0&&game.hero.hp<game.hero.max){
     const before=game.hero.hp;
     schoolLifesteal(Math.min(e.hp,damage)*style.lifesteal);
@@ -781,7 +809,8 @@ function hit(e,power,a,force,pierce=false,heavy=false,damageOverTime=false){
     game.healCue={amount:prior+game.hero.hp-before,until:game.time+.93};
     achievementProgress("leech100",game.achievementRun.healed+=game.hero.hp-before);
   }
-  e.hp-=damage;
+  popDamage(e,Math.min(damage,e.hp),heavy);
+  e.hp-=damage;e.hitA=a;
   if(game.school==="charge"&&schoolHas("finishingCut")&&!damageOverTime&&e.kind!=="boss"&&
     e.hp>0&&e.hp<=e.max*(e.kind==="elite"?.08:.12)){
     e.hp=0;e.defeatCause="execute";
@@ -793,7 +822,8 @@ function hit(e,power,a,force,pierce=false,heavy=false,damageOverTime=false){
     e.flash=.15;
     const push=(e.kind==="boss"?force*.08:force)*(1+stat("force"));
     e.kx=Math.cos(a)*push;e.ky=Math.sin(a)*push;
-    sparks(e.x,e.y,ironBlock||shield&&(pierce||blocked)?"#ffd17b":"#d3fff1",pierce?9:4,235);sound("hit");
+    sparks(e.x,e.y,ironBlock||shield&&(pierce||blocked)?"#ffd17b":"#d3fff1",pierce?9:4,235);
+    sound(blocked||ironBlock?"block":heavy?"heavy":"hit");
   }
   if(heavy){
     effect("impact",e.x,e.y,a,shield?65:48,0,3,shield?"#ffc370":"#daffed",.24);
@@ -801,12 +831,13 @@ function hit(e,power,a,force,pierce=false,heavy=false,damageOverTime=false){
       paintFx(shield?"gold":"earth",e.x,e.y,shield?106:86,a,.67,.24);
       e.fxAt=game.time+.16;
     }
-    if(game.stop<=0&&!reduceMotion&&game.time-game.lastStop>.1){game.stop=.041;game.lastStop=game.time;}
+    if(game.stop<=0&&!reduceMotion&&game.time-game.lastStop>.25){game.stop=.045;game.lastStop=game.time;}
+    game.shake=Math.max(game.shake,e.kind==="boss"||e.kind==="elite"?.12:.07);
   }
   if(e.hp>0)return;
   if(damageOverTime==="bleed")e.defeatCause="bleed";
   defeatEnemy(e);
-  if(e.kind==="boss")defeatBoss();
+  if(e.kind==="boss")bossFall(e);
 }
 function defeatEnemy(e){
   game.kills++;
@@ -822,8 +853,10 @@ function defeatEnemy(e){
     healHero(h.max*.03);
     paintFx("spirit",h.x,h.y,110,0,.64,.48);
   }
+  juiceDefeat(e);
   if([10,20,35,50,75,100].includes(game.chain)){
     game.stamp=.25;sound("combo");
+    if(!reduceMotion)game.stop=Math.max(game.stop,.06);
     flourish(e,game.chain>=35?"#ffe0a1":"#bdf4df",game.chain>=35?145:91);
     paintFx("gold",e.x,e.y,game.chain>=35?262:192,0,.94,.6,true);
   }
@@ -888,6 +921,9 @@ __ULTIMATE__
 __ULTIMATE_SCHOOLS__
 __ACHIEVEMENTS__
 __SWORD_SCHOOLS__
+__META__
+__BOSS_MOVES__
+__JUICE__
 for(const [id,art] of Object.entries(schoolArts)){
   art.color=art.school?schools[art.school].color:id==="windRain"?"#b8e6dd":"#d8c2fb";
   art.details=[art.detail,art.detail+" 二重伤害提高。",art.detail+" 三重伤害进一步提高。"];
@@ -1320,27 +1356,43 @@ function level(opening=false,bonus=false){
     game.fortuneProgress+=fortune/(4+fortune);
     const reward=Math.floor(game.fortuneProgress+1e-9);
     game.bonusDrafts+=reward;game.fortuneProgress-=reward;
+    game.levelBurst=true;sound("levelup");
   }
   if(!opening)game.draftAt=game.time+(openingMomentum()?6.5:2.2);
+  showDraft(opening,bonus);
+}
+function showDraft(opening,bonus,replay=false){
   const styleStarts={hidden:["sheathe","stonePierce"],charge:["mountainBreak","trailBlade"],venom:["fangBlade","bloodMist"]};
   const starts=[...styleStarts[game.school],choose(["wind","rain","thunder"])];
   const picks=opening?starts.map(id=>artCard(id)):draftChoices();
-  screen("level",opening?"松 风 试 炼":"修 为 · "+game.level+" 级",opening?"选一门起手武学":bonus?"灵机 · 额外三选一":"三选一",
+  if(!opening&&game.rerolls>0)picks.push({name:"机缘 · 换一批（剩 "+game.rerolls+" 次）",action:()=>{
+    if(game.mode!=="level"||!(game.rerolls>0))return;
+    game.rerolls--;showDraft(false,bonus,true);
+  }});
+  screen("level",opening?"松 风 试 炼":"修 为 · "+game.level+" 级",opening?"选一门起手武学":bonus?"灵机 · 额外三选一":replay?"三选一 · 已换一批":"三选一",
     opening?school().name+" · "+school().formName+"已就绪。选一门战斗武学开打。":"战斗武学 "+battleArtCount()+" / 8 · 满槽可选旧招替换。",
     picks,"按 1 / 2 / 3 或点击选择");
 }
 function defeatBoss(){
   if(game.mode!=="play")return;
   game.units=[];game.bolts=[];game.qi=[];game.zones=[];game.schoolZones=[];game.orbits=[];game.strikes=[];game.swordArrays=[];
+  game.bossHazards=[];game.hero.chillUntil=0;
   for(const mote of game.motes)mote.pull=true;
   healHero(game.hero.max*(.22+stat("waveHeal")));
+  game.insightBonus=(game.insightBonus||0)+(game.waveMod?.insight||0);
+  game.waveMod=null;
+  $("notice").hidden=true;
+  const last=game.wave===totalWaves;
+  bossPrizeScreen("第 "+game.wave+" 波 · 首领已败","首领绝学三选一",
+    (last?"本局最后一次选宝。":"选完前往江湖奇遇。")+" 至少一项为紫色以上。",
+    rewardArt=>last?advanceWave(rewardArt):openEncounter(rewardArt));
+}
+function bossPrizeScreen(seal,title,body,then){
   const picks=draftChoices(true).map(item=>({...item,action:()=>{
     if(game.mode!=="bossPrize")return;
-    item.action(()=>advanceWave(arts[item.illustration]&&battleArt(item.illustration)?item.illustration:null));
+    item.action(()=>then(arts[item.illustration]&&battleArt(item.illustration)?item.illustration:null));
   }}));
-  $("notice").hidden=true;
-  screen("bossPrize","第 "+game.wave+" 波 · 首领已败","首领绝学三选一",
-    (game.wave===totalWaves?"本局最后一次选宝。":"选完进入下一波。")+" 至少一项为紫色以上。",picks,"按 1 / 2 / 3 或点击选择");
+  screen("bossPrize",seal,title,body,picks,"按 1 / 2 / 3 或点击选择");
 }
 function advanceWave(rewardArt=null){
   if(game.wave===totalWaves){finish(true);return;}
@@ -1349,11 +1401,12 @@ function advanceWave(rewardArt=null){
   game.pressure=freshPressure(.6+game.pressure.scale*.4);game.respite=0;
   const h=game.hero;
   h.inv=Math.max(h.inv,1.2);
-  h.guard=Math.max(h.guard,stat("barrier"));
+  h.guard=Math.max(h.guard,stat("barrier")+metaValue("ironSkin"));
   game.qi=[];game.zones=[];game.schoolZones=[];game.orbits=[];game.strikes=[];game.swordArrays=[];
   resume();
   if(game.wave===2&&rewardArt&&h.arts[rewardArt])tryFirstBossReward(rewardArt);
-  else announce("第 "+game.wave+" 波 · 守住三分钟",2);
+  else announce("第 "+game.wave+" 波 · "+(game.waveMod?.hp?"心魔缠身 · 敌势大涨":"守住三分钟"),2);
+  startWaveEncounter();
   hud();
 }
 function tryFirstBossReward(id){
@@ -1378,10 +1431,12 @@ function finish(won){
   clearCheckpoint();
   if(won)achievementProgress("win",totalWaves);
   saveAchievements();
+  const insight=settleInsight(won);
   $("notice").hidden=true;
   const learned=[...Object.keys(game.hero.arts),...Object.keys(game.reserve)];
   screen("end",won?"试 炼 通 过":"试 炼 战 报",won?"十波尽破":"试炼结束",
-    "第 "+game.wave+" / "+totalWaves+" 波 · "+clock(game.time)+" · 击败 "+game.kills+" 人 · 最高 "+game.bestChain+" 连斩 · 领悟 "+learned.length+" 门武学",
+    "第 "+game.wave+" / "+totalWaves+" 波 · "+clock(game.time)+" · 击败 "+game.kills+" 人 · 最高 "+game.bestChain+" 连斩 · 领悟 "+learned.length+" 门武学"+
+    " · 悟性 +"+insight+"（现有 "+metaRecord.insight+"，可在首页「心法」修习）",
     [{name:"再战一局",action:()=>start(true)},{name:"返回标题",action:menu}]);
   showRunBadges();
 }
@@ -1397,7 +1452,8 @@ function hud(){
   $("build").textContent="Lv."+game.level+" · "+school().name+" "+h.swordForm+"重 · 战斗 "+battleArtCount()+"/8 · 增益 "+buffCount
     +(h.guard?" · 护体 "+h.guard+" 次":"");
   $("time").textContent=game.boss?"首领战":clock(Math.ceil(waveLength-game.waveTime));
-  $("phase").textContent="第 "+game.wave+" / "+totalWaves+" 波"+(game.boss?" · "+bossNames[game.wave-1]:"");
+  const tag=waveModText();
+  $("phase").textContent="第 "+game.wave+" / "+totalWaves+" 波"+(game.boss?" · "+bossNames[game.wave-1]:tag?" · "+tag:"");
   $("stats").textContent="击败 "+game.kills+" · 轻功 "+(h.cd>0?h.cd.toFixed(1)+" 秒":"就绪");
   $("talentMeter").textContent=schoolTalentText();
   updateFirstWaveHud();
@@ -1434,10 +1490,11 @@ function enemyTick(e,dt){
   const h=game.hero,d=distance(e,h);
   const bow=e.kind==="bow",boss=e.kind==="boss",heavy=boss||e.kind==="elite";
   e.flash-=dt;e.wait-=dt;e.slow=Math.max(0,(e.slow||0)-dt);
-  const guard=mountainGuard(e),iron=ironKeeper(e),star=starHerald(e);
+  const guard=mountainGuard(e),iron=ironKeeper(e),star=starHerald(e),kit=bossKit(e);
   if(e.wind>0){
     e.wind-=dt;
     if(e.wind<=0){
+      if(kit){resolveBossKit(e,h);return;}
       if(iron){resolveIronMove(e,h);return;}
       if(star){resolveStarMove(e,h);return;}
       if(bow)game.bolts.push({x:e.x,y:e.y,a:e.lock,life:1.4});
@@ -1465,7 +1522,7 @@ function enemyTick(e,dt){
     }
     return;
   }
-  if((guard||iron||star)&&e.recoverUntil>game.time)return;
+  if((guard||iron||star||kit)&&e.recoverUntil>game.time)return;
   let destination=h;
   if(e.x<285*arenaScale&&h.x>=285*arenaScale)destination=worldPoint(313,444);
   if(e.x>=285*arenaScale&&h.x<285*arenaScale)destination=worldPoint(278,444);
@@ -1475,9 +1532,10 @@ function enemyTick(e,dt){
   if(e.y<=748*arenaScale&&h.y>748*arenaScale)destination=worldPoint(834,765);
   const across=destination!==h;
   e.a=bearing(e,destination);
-  if(!across&&e.wait<=0&&inBattle(e.x,e.y)&&((bow&&d<420)||(heavy&&d<(star?395:boss?260:137)))){
+  if(!across&&e.wait<=0&&inBattle(e.x,e.y)&&((bow&&d<420)||(heavy&&d<(star?395:kit?kit.reach:boss?260:137)))){
     e.lock=bearing(e,h);
-    if(guard)prepareGuardMove(e);
+    if(kit)prepareBossKit(e,h);
+    else if(guard)prepareGuardMove(e);
     else if(iron)prepareIronMove(e);
     else if(star)prepareStarMove(e,h);
     else if(boss){
@@ -1571,6 +1629,8 @@ function directEnemies(dt){
 }
 function update(dt){
   const h=game.hero;
+  if(game.bossFall){tickBossFall(dt);return;}
+  if(game.levelBurst&&game.mode==="play"){game.levelBurst=false;levelBurst();}
   game.time+=dt;game.shake=Math.max(0,game.shake-dt);
   if(!game.boss)game.waveTime=Math.min(waveLength,game.waveTime+dt);
   if(stat("regen")&&h.hp<h.max)healHero(stat("regen")*dt);
@@ -1601,7 +1661,7 @@ function update(dt){
   }else{
     if(x||y)h.a=Math.atan2(y,x);
     const bonus=stat("pace");
-    const pace=h.pace*dt*(h.swift>0?1.32:1)*(1+bonus/(1+bonus*1.35));
+    const pace=h.pace*dt*(h.swift>0?1.32:1)*(1+bonus/(1+bonus*1.35))*heroChill();
     move(h,x*pace,y*pace);
   }
   if(game.mode!=="play"){hud();return;}
@@ -1648,6 +1708,7 @@ function update(dt){
     }
   }
   game.bolts=game.bolts.filter(b=>b.life>0);
+  if(game.mode==="play")tickBossHazards(dt);
   if(game.mode!=="play"){hud();return;}
   if((game.blade-=dt)<=0){
     if(game.school==="charge"&&h.dash>0)game.blade=0;
@@ -1671,7 +1732,7 @@ function update(dt){
   if(game.mode!=="play"){hud();return;}
   for(const m of game.motes){
     const d=distance(h,m);
-    if(d<19){game.xp+=m.amount*xpMultiplier();m.amount=0;}
+    if(d<19){game.xp+=m.amount*xpMultiplier();m.amount=0;collectMoteCue();}
     else if(m.pull||d<h.pickup+stat("pickup")){
       m.pull=true;const step=Math.min(510*(1+softBuff("moteSpeed",1.1))*dt,d);
       m.x+=(h.x-m.x)/d*step;m.y+=(h.y-m.y)/d*step;
@@ -1681,6 +1742,7 @@ function update(dt){
   const damping=Math.pow(.95,dt*60);
   for(const p of game.dust){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=damping;p.vy*=damping;}
   game.dust=game.dust.filter(p=>p.life>0&&inBattle(p.x,p.y));
+  tickJuice(dt);
   for(const v of game.vfx)v.life-=dt;
   game.vfx=game.vfx.filter(v=>v.life>0);
   if(game.time>=game.draftAt){
@@ -1850,7 +1912,7 @@ function drawQi(q,textured){
     const flecks=q.dragon?"wind":q.style?.breaks?"gold":"blade";
     const stretch=q.dragon?205:105+q.width*1.55;
     const offset=q.dragon?97:stretch*.27;
-    drawTexture(flecks,x-c*offset,y-s*offset,stretch,q.dragon?122:30+q.width*.93,q.a,.61);
+    drawTexture(flecks,x-c*offset,y-s*offset,stretch,q.dragon?122:30+q.width*.93,q.a,.78);
   }
   ctx.save();ctx.translate(x,y);ctx.rotate(q.a);
   if(q.dragon){
@@ -1909,6 +1971,7 @@ function drawOrbits(){
 }
 function warning(e){
   if(e.wind<=0)return;
+  if(bossKit(e)){drawBossKitWarning(e);return;}
   if(starHerald(e)){drawStarWarning(e);return;}
   const bow=e.kind==="bow",r=e.kind==="boss"?247:150;
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.lock);
@@ -2040,8 +2103,11 @@ function draw(dt=0){
   ctx.save();ctx.globalAlpha=.76;
   drawWindCracks();
   drawSchoolGround();
+  drawBossGround();
   for(const zone of game.zones)if(visiblePoint(zone.x,zone.y,zone.radius))drawZone(zone);
   ctx.restore();
+  drawSplats();
+  drawCorpses();
   for(const m of game.motes)if(visiblePoint(m.x,m.y,10)){
     oval(m.x,m.y,8,8,"#fbe18945");oval(m.x,m.y,2.7,4.3,"#fff3aa");
   }
@@ -2069,7 +2135,7 @@ function draw(dt=0){
   drawDust();
   ctx.restore();
   ctx=battlefield;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=touchViewport.matches?.55:.65;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=touchViewport.matches?.78:.84;
   ctx.drawImage(battleFxCanvas,0,0,viewWidth,viewHeight);ctx.restore();
   ctx.restore();
   if(game.pulse>0&&!reduceMotion){
@@ -2083,6 +2149,7 @@ function draw(dt=0){
   }
   drawHeroLocator();
   figure(game.hero,true,dt);
+  drawPopups();
   ctx.restore();
   drawUltimate();
   drawBossDirection();
@@ -2115,7 +2182,7 @@ window.addEventListener("keydown",event=>{
   if(key==="q")castUltimate();
   if(key==="escape"){
     if(game.mode==="lineup"||game.mode==="replace")backFromLineup?.();
-    else if(game.mode==="achievements")menu();
+    else if(game.mode==="achievements"||game.mode==="meta")menu();
     else pause();
   }
   if(key==="u")openLineup();
@@ -2157,7 +2224,7 @@ let lastDrawMode=null;
 function frame(now){
   const dt=clamp((now-prev)/1000,0,.04);prev=now;
   if(!layoutBlocked&&game.mode==="play"){
-    const speed=game.stop>0?.42:1;
+    const speed=game.bossFall?.3:game.stop>0?.12:1;
     game.stop=Math.max(0,game.stop-dt);
     update(dt*speed);
   }

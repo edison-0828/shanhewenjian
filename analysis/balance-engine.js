@@ -77,6 +77,7 @@
   }
   function threatAt(x,y,enemy){
     if(enemy.wind<=0)return 0;
+    if(enemy.shapes&&bossKit(enemy))return enemy.shapes.some(shape=>inShape(shape,{x,y},25))?40:0;
     if(enemy.attackStyle==="starfall")return (enemy.starTargets||[]).some(t=>Math.hypot(x-t.x,y-t.y)<t.radius+25)?40:0;
     if(enemy.attackStyle==="ironQuake")return Math.hypot(x-enemy.x,y-enemy.y)<enemy.ironRadius+25?35:0;
     const dx=x-enemy.x,dy=y-enemy.y,c=Math.cos(enemy.lock),s=Math.sin(enemy.lock),along=dx*c+dy*s,across=Math.abs(dy*c-dx*s);

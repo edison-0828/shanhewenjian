@@ -53,6 +53,8 @@ try{
     paths["/assets/school-heroes.webp"]=["assets/school-heroes.webp","image/webp"];
     paths["/assets/weather-sheet.webp"]=["assets/weather-sheet.webp","image/webp"];
     paths["/assets/pixelfx-wind.webp"]=["assets/pixelfx-wind.webp","image/webp"];
+    for(const name of ["art","block","bossfall","combo","dash","elite","heavy","hit","hurt","kill","levelup","pickup","slash","thunder","ultimate"])
+      paths["/assets/sfx/"+name+".mp3"]=["assets/sfx/"+name+".mp3","audio/mpeg"];
     for(const name of ["combat-a","combat-b","buff-a","buff-b"]){
       const path="assets/card-"+name+".jpg";
       paths["/"+path]=[path,"image/jpeg"];
@@ -78,7 +80,7 @@ try{
   assert(await run("map.complete && map.naturalWidth>0"));
   assert(await run('Object.keys(arts).every(id=>cardArtTiles[id])&&Object.keys(buffs).every(id=>cardArtTiles[id])'));
   assert.equal(await run('document.querySelector("h1").textContent'),"剑走偏锋");
-  assert(await run('!$("lobby") && !("profile" in window) && options[0].firstChild.textContent==="开始游戏"&&options.length===3&&options[1].disabled'));
+  assert(await run('!$("lobby") && !("profile" in window) && options[0].firstChild.textContent==="开始游戏"&&options.length===4&&options[1].disabled'));
   const titleShot=await send("Page.captureScreenshot",{format:"png"});
   writeFileSync("work/title-preview.png",Buffer.from(titleShot.data,"base64"));
   await run('options[0].click()');
@@ -171,6 +173,8 @@ try{
     if(boss.attackStyle!=="rush"||boss.wind>=guardMoves.rush.wind||boss.rushRange<=0)return false;
     equipArt("sheathe",2);equipArt("stonePierce",2);
     defeatBoss();options[0].click();
+    if(game.mode!=="encounter"||game.wave!==1)return false;
+    leaveEncounter();
     return game.wave===2&&h.arts.dividePeak===1&&game.qi.length>0&&
       $("notice").textContent.includes("一线断岳 · 试招")&&$("bossRead").hidden;
   })()`));
@@ -442,7 +446,7 @@ try{
       game.boss=true;defeatBoss();
       check(options.length===3&&+options[0].dataset.rarity===5&&options[0].textContent.includes(arts[fusion].name)&&
         options[0].querySelector(".cardFusion.ready").textContent.includes("可合成"),"guaranteed red fusion has visible ready status");
-      options[0].click();
+      options[0].click();leaveEncounter();
       check(h.arts[fusion]===1&&parts.every(key=>!h.arts[key]&&!schoolArtsAvailable(key))&&game.wave===2&&battleArtCount()===7,
         "fusion consumes components and frees a slot");
       const b=Object.values(h.arts).length;
@@ -730,7 +734,7 @@ try{
     let lastHp=0;
     for(let wave=1;wave<=10;wave++){
       check(game.wave===wave&&!game.boss,"wave transition "+wave);
-      game.units=[];game.qi=[];game.elite=true;game.xp=0;game.bonusDrafts=0;
+      game.units=[];game.qi=[];game.motes=[];game.elite=true;game.xp=0;game.bonusDrafts=0;
       game.waveTime=179.975;update(.01);
       check(!game.boss&&!game.units.some(e=>e.kind==="boss"),"boss waits full three minutes");
       update(.03);
@@ -743,6 +747,9 @@ try{
       game.buffRanks.bossPower+=1;
       update(.01);check(boss.max===originalMaximum,"boss maximum is locked on entry");
       hit(boss,99999,0,0,true);
+      check(game.mode==="play"&&game.bossFall&&game.units.every(e=>e.hp<=0),"boss fall sweeps the field "+wave);
+      update(.3);check(game.mode==="play"&&game.bossFall,"boss fall holds briefly "+wave);
+      update(.3);
       check(game.mode==="bossPrize"&&options.length===3,"boss prize three cards "+wave);
       check(+options[0].dataset.rarity>=3,"guaranteed purple+ "+wave);
       check(new Set(options.map(o=>o.firstChild.textContent.slice(4))).size===3,"distinct boss offers");
@@ -755,8 +762,14 @@ try{
         options[0].click();
         check(game.mode==="replace"&&game.wave===1,"boss reward waits for replacement");
         options[0].click();
+        check(game.mode==="encounter"&&game.wave===1&&options.length===3,"boss reward opens three encounters");
+        leaveEncounter();
         check(game.wave===2&&battleArtCount()===8&&!!selected,"boss advances once after confirming");
-      }else options[1].click();
+      }else{
+        options[1].click();
+        check(wave===10?game.mode==="end":game.mode==="encounter","encounter follows every boss but the last "+wave);
+        leaveEncounter();
+      }
       check(prior(game.hero)===n&&battleArtCount()===8,"rewards preserve slot cap");
     }
     check(game.mode==="end"&&$("title").textContent==="十波尽破","last reward precedes win screen");
@@ -766,6 +779,198 @@ try{
     resume();game.hero.hp=1;game.hero.inv=0;hurt(20);
     check(game.mode==="end"&&$("title").textContent==="试炼结束","defeat");
   })()`);
+  await run(`(()=>{
+    const check=(ok,message)=>{if(!ok)throw Error(message);};
+    const backup=JSON.stringify(metaRecord);
+    Object.assign(metaRecord,{insight:1000,levels:{}});
+    menu();
+    check(options[2].querySelector("small").textContent.includes("悟性 1000"),"home shows insight");
+    options[2].click();
+    check(game.mode==="meta"&&options.length===Object.keys(metaNodes).length+2,"meta tree lists every node");
+    for(const id of Object.keys(metaNodes)){
+      const index=Object.keys(metaNodes).indexOf(id);
+      options[index].click();
+    }
+    check(Object.keys(metaNodes).every(id=>metaRecord.levels[id]===1)&&metaRecord.insight===1000-345,"buys first rank of each node");
+    check(JSON.parse(localStorage.getItem(metaKey)).levels.rebirth===1,"meta persisted");
+    Object.assign(metaRecord,{insight:0});openMetaTree();
+    check(options.slice(0,7).every(b=>b.disabled),"unaffordable ranks are disabled");
+    start();
+    const h=game.hero;
+    check(h.max===123&&h.hp===123&&game.rebirth===1&&game.rerolls===1&&h.guard===1,"meta applies at run start");
+    check(Math.abs(xpMultiplier()-1.05)<1e-9,"meta insight boosts xp");
+    resume();game.units=[];spawn("sword");
+    const foe=game.units[0];Object.assign(foe,{x:h.x+120,y:h.y,hp:1000,max:1000});
+    hit(foe,100,0,0,true);
+    check(Math.abs(1000-foe.hp-100*1.03*1.05)<1e-6,"meta sword intent adds damage");
+    h.cd=0;dodge();
+    check(Math.abs(h.cd-(.38+(h.recharge-.38)/1.06))<1e-9,"meta light step shortens dash");
+    game.xp=game.need;level();
+    check(game.mode==="level"&&options.length===4&&options[3].textContent.includes("换一批"),"reroll offered");
+    options[3].click();
+    check(game.mode==="level"&&options.length===3&&game.rerolls===0,"reroll consumed");
+    options[0].click();
+    game.wave=3;game.kills=1000;finish(false);
+    check($("text").textContent.includes("悟性 +42")&&metaRecord.insight===42,"insight settles at the end");
+    metaRecord.insight=0;menu();options[2].click();
+    options.at(-2).click();
+    check(metaRecord.insight===345&&!Object.keys(metaRecord.levels).length,"reset refunds every rank");
+    Object.assign(metaRecord,JSON.parse(backup));saveMeta();menu();
+
+    const enter=id=>{start();resume();game.wave=2;openEncounter(null);takeEncounter(id);};
+    start();resume();game.wave=2;openEncounter(null);
+    check(game.mode==="encounter"&&options.length===3&&new Set(options.map(b=>b.firstChild.textContent)).size===3,"three distinct encounters");
+    check(options.every(b=>b.querySelector(".quality").textContent.startsWith("江湖奇遇")),"encounter cards are labelled");
+    enter("apothecary");
+    check(game.wave===3&&game.mode==="play"&&game.hero.max===127&&game.hero.hp===127,"apothecary heals and raises max");
+    enter("arena");
+    check(game.wave===3&&game.units.filter(e=>e.kind==="elite").length===2&&$("phase").textContent.includes("擂台"),"arena brings two elites");
+    game.boss=true;defeatBoss();
+    check(game.insightBonus===15&&game.waveMod===null,"arena bonus paid on boss defeat");
+    enter("innerDemon");
+    game.units=[];spawn("sword");
+    check(game.units[0].hp===Math.round(27*(1+2*.13)*1.3)&&Math.abs(xpMultiplier()-1.4)<1e-9,"inner demon toughens the wave");
+    check(Math.abs(spawnRate(60,3)/(game.waveMod=null,spawnRate(60,3))-1.2)<1e-9,"inner demon speeds spawns");
+    enter("library");
+    check(game.mode==="bossPrize"&&game.hero.hp===Math.max(1,115*.7)&&game.wave===2,"library trades blood for a prize");
+    options[1].click();
+    check(game.wave===3,"library continues to the next wave");
+    start();resume();equipArt("rain",1);game.wave=2;openEncounter(null);takeEncounter("seclusion");
+    check(game.mode==="encounter"&&options.length===1&&options[0].textContent.includes("唤雨"),"seclusion offers equipped arts");
+    options[0].click();
+    check(game.hero.arts.rain===2&&game.wave===3,"seclusion upgrades and continues");
+    menu();
+  })()`);
+  console.log("Meta tree, reroll, insight settlement and all five encounters passed.");
+  await run(`(()=>{
+    const check=(ok,message)=>{if(!ok)throw Error(message);};
+    const arena=wave=>{
+      start();resume();game.wave=wave;game.units=[];game.bolts=[];game.boss=true;
+      const h=game.hero;h.x=startPoint.x;h.y=startPoint.y;h.inv=0;h.hp=h.max=5000;updateCamera(0,true);
+      spawn("boss");const boss=game.units.find(e=>e.kind==="boss");
+      Object.assign(boss,{x:h.x+170,y:h.y,wait:0,speed:0});
+      return [h,boss];
+    };
+    const fire=(boss,h)=>{h.inv=0;boss.wind=.001;enemyTick(boss,.01);};
+    for(let wave=4;wave<=10;wave++){
+      const [h,boss]=arena(wave);
+      check(!!bossKit(boss)&&!mountainGuard(boss)&&!ironKeeper(boss)&&!starHerald(boss),"kit boss "+wave);
+      enemyTick(boss,.01);hud();
+      const first=boss.attackStyle;
+      check(boss.wind>0&&boss.shapes.length>0&&bossMoves[first],"boss prepares a kit move "+wave);
+      check($("bossMove").textContent===bossMoves[first].label,"status reads the move "+wave);
+      draw(0);
+      const inside=boss.shapes.find(shape=>shape.type!=="ring")||boss.shapes[0];
+      if(inside.type==="ring"){h.x=boss.x+(inside.r1+inside.r2)/2;h.y=boss.y;}
+      else if(inside.type==="line"){h.x=inside.x+Math.cos(inside.a)*inside.len*.5;h.y=inside.y+Math.sin(inside.a)*inside.len*.5;}
+      else if(inside.type==="cone"){h.x=inside.x+Math.cos(inside.a)*inside.r*.5;h.y=inside.y+Math.sin(inside.a)*inside.r*.5;}
+      else{h.x=inside.x;h.y=inside.y;}
+      const before=h.hp;fire(boss,h);
+      const telegraphOnly=bossMoves[first].telegraphOnly;
+      check(telegraphOnly?game.bolts.length===12:h.hp<before,"standing in the telegraph hurts "+wave+" "+first);
+      check(boss.wind>0||boss.recoverUntil>game.time,"move chains or opens a window "+wave);
+    }
+    let [h,boss]=arena(4);
+    boss.hp=boss.max*.4;enemyTick(boss,.01);
+    check(boss.attackStyle==="cleave"&&boss.fierceShown,"fierce cleave announced");
+    h.x=boss.x-200;fire(boss,h);
+    check(boss.attackStyle==="cleaveBack"&&boss.wind>0,"fierce cleave chains a back swing");
+    [h,boss]=arena(4);boss.attackIndex=1;enemyTick(boss,.01);
+    check(boss.attackStyle==="quake",'quake is second');
+    h.x=boss.x+40;h.y=boss.y;const safe=h.hp;fire(boss,h);
+    check(h.hp===safe,"standing inside the quake ring is safe");
+    [h,boss]=arena(5);enemyTick(boss,.01);
+    check(boss.attackStyle==="flamePalm","fire palm first");
+    h.x=boss.x-300;fire(boss,h);
+    check(game.bossHazards.length===3&&game.bossHazards.every(z=>z.burn>0),"fire palm leaves burning ground");
+    const pool=game.bossHazards[0];h.x=pool.x;h.y=pool.y;h.inv=0;const burnt=h.hp;tickBossHazards(.01);
+    check(h.hp<burnt,"burning ground hurts");
+    h.inv=0;tickBossHazards(.01);
+    check(h.hp<burnt&&game.bossHazards[0].tick>0,"burning ground ticks on a cadence");
+    [h,boss]=arena(6);boss.attackIndex=1;enemyTick(boss,.01);
+    check(boss.attackStyle==="blinkStrike","blink strike");
+    const landing=boss.shapes[0];h.x+=300;fire(boss,h);
+    check(Math.abs(boss.x-landing.x)<.01&&Math.abs(boss.y-landing.y)<.01,"blink strike relocates the boss");
+    [h,boss]=arena(7);enemyTick(boss,.01);
+    check(boss.attackStyle==="frostNova","frost nova first");
+    fire(boss,h);
+    check(h.chillUntil>game.time&&heroChill()<1,"frost nova chills");
+    const startX=h.x;game.mode="play";h.inv=10;keys.add("d");update(.1);keys.delete("d");
+    const chilled=h.x-startX;h.chillUntil=0;const freeX=h.x;keys.add("d");update(.1);keys.delete("d");
+    check(chilled<(h.x-freeX)*.8,"chill slows the hero");
+    [h,boss]=arena(8);boss.attackIndex=1;enemyTick(boss,.01);
+    check(boss.attackStyle==="goldenBell"&&boss.bellUntil>game.time,"golden bell raises");
+    const bellHp=boss.hp;hit(boss,100,0,0,true);
+    check(Math.abs(bellHp-boss.hp-100*.25*1.05)<.001,"golden bell cuts damage to a quarter");
+    h.x=boss.x+400;fire(boss,h);
+    check(!(boss.bellUntil>game.time)&&boss.recoverUntil>game.time,"golden bell drops into an opening");
+    const openHp=boss.hp;hit(boss,100,0,0,true);
+    check(Math.abs(openHp-boss.hp-100*1.15*1.05)<.001,"kit openings take bonus damage");
+    [h,boss]=arena(8);enemyTick(boss,.01);
+    let palms=1;
+    while(boss.wind>0&&palms<10){h.x+=400;fire(boss,h);if(boss.wind>0)palms++;}
+    check(palms===3,"calm palm trail strikes three times");
+    [h,boss]=arena(9);enemyTick(boss,.01);
+    h.x+=600;fire(boss,h);
+    check(boss.attackStyle==="thunderLanceFollow"&&boss.wind>0,"thunder lance repeats");
+    fire(boss,h);
+    check(boss.recoverUntil>game.time,"calm thunder lance stops after two");
+    [h,boss]=arena(10);
+    const seen=new Set();
+    for(let i=0;i<4;i++){boss.wait=0;boss.recoverUntil=0;boss.combo=0;enemyTick(boss,.01);seen.add(boss.attackStyle);boss.wind=0;}
+    check(["cleave","emberRain","frostNova","thunderLance"].every(id=>seen.has(id)),"final boss rotates every school");
+    game.bossHazards=[{type:"circle",x:0,y:0,r:10,life:5,total:5,burn:5,chill:false,tick:0}];game.hero.chillUntil=game.time+5;
+    game.boss=true;defeatBoss();
+    check(!game.bossHazards.length&&!(game.hero.chillUntil>game.time),"boss defeat clears hazards and chill");
+    menu();
+  })()`);
+  console.log("Bosses 4-10 passed: unique kits, telegraphs and status, damage, chains, burning and frozen ground, chill, golden bell, blink and final rotation.");
+  const sfxReport=await run(`(async()=>{
+    try{audio??=new AudioContext();}catch(_){}
+    loadSfx();
+    for(let i=0;i<60&&Object.keys(sfxBank).length<Object.keys(sfxSources).length;i++)await new Promise(ok=>setTimeout(ok,100));
+    return Object.keys(sfxSources).map(name=>{
+      const data=sfxBank[name]?.getChannelData(0);
+      let peak=0;if(data)for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+      return [name,data?+(data.length/sfxBank[name].sampleRate).toFixed(2):0,+peak.toFixed(2)];
+    });
+  })()`);
+  assert.equal(sfxReport.length,15);
+  assert(sfxReport.every(([,seconds,peak])=>seconds>.05&&peak>.05),"every sound effect decodes and is audible: "+JSON.stringify(sfxReport));
+  await run(`(()=>{
+    const check=(ok,message)=>{if(!ok)throw Error(message);};
+    start();resume();game.units=[];game.motes=[];game.draftAt=1e9;
+    const h=game.hero;h.inv=1000;updateCamera(0,true);
+    const foe=(kind,dx,dy)=>{spawn(kind);const e=game.units.at(-1);Object.assign(e,{x:h.x+dx,y:h.y+dy,speed:0,wait:10});return e;};
+    const small=foe("sword",120,0);
+    hit(small,5,0,0,true);
+    check(small.flash>0&&!game.popups.length,"small chip damage flashes without a number");
+    hit(small,small.hp-1,0,200,true,true);
+    check(game.popups.length===1&&game.stop>0,"heavy hit pops a number and hit-stops");
+    hit(small,50,0,200,true);
+    check(game.corpses.length===1&&game.splats.length===1&&small.hp<=0,"kill throws a corpse and splashes ink");
+    const elite=foe("elite",-140,0);elite.hp=elite.max=500;game.stop=0;
+    hit(elite,120,Math.PI,0,true);hit(elite,120,Math.PI,0,true);
+    check(game.popups.length===2&&Math.round(game.popups[1].value)===Math.round(elite.popup.value),"elite hits merge into one number");
+    hit(elite,999,Math.PI,0,true);
+    check(game.stop>=.1&&game.corpses.length===2,"elite kill holds the frame");
+    for(let i=0;i<40;i++)update(.02);
+    check(!game.corpses.length&&!game.popups.length,"corpses and numbers expire");
+    const near=foe("sword",90,0);
+    game.levelBurst=true;update(.01);
+    check(Math.hypot(near.kx,near.ky)>200,"level up blast pushes nearby enemies");
+    for(let i=0;i<14;i++)foe(["sword","shield","bow"][i%3],-260+i*40,(i%2?-1:1)*90);
+    for(const [i,e] of game.units.entries()){e.hp=e.max=9999;hit(e,i%2?140:30,bearing(h,e),120,true,i%3===0);}
+    const doomed=game.units.slice(0,6);
+    for(const e of doomed)hit(e,99999,bearing(h,e),200,true);
+    update(.06);
+    game.blade=1000;for(const id of Object.keys(h.artTimers))h.artTimers[id]=1000;
+    draw(0);
+  })()`);
+  const juiceShot=await send("Page.captureScreenshot",{format:"png"});
+  writeFileSync("work/juice-preview.png",Buffer.from(juiceShot.data,"base64"));
+  await run("menu()");
+  console.log("Hit feedback passed: "+sfxReport.length+" decoded sound effects, numbers, flash, corpses, ink, hit-stop, level blast.");
   await run(`(()=>{
     start();resume();game.units=[];game.time=1100;game.wave=7;game.waveTime=160;game.elite=true;
     const h=game.hero;h.arts={wind:3,rain:3,thunder:3,swords:3,frost:3,fire:3,dragon:3};
@@ -819,11 +1024,11 @@ try{
   await send("Emulation.setDeviceMetricsOverride",{width:844,height:390,screenWidth:844,screenHeight:390,
     deviceScaleFactor:1,mobile:true,screenOrientation:{type:"landscapePrimary",angle:90}});
   await run('menu()');
-  assert(await run('options.map(b=>b.querySelector("strong").textContent).join(",")==="开始游戏,继续游戏,江湖录"&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
+  assert(await run('options.map(b=>b.querySelector("strong").textContent).join(",")==="开始游戏,继续游戏,心法,江湖录"&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
   await coverReady();
   const homeMobile=await send("Page.captureScreenshot",{format:"png"});
   writeFileSync("work/home-mobile-preview.png",Buffer.from(homeMobile.data,"base64"));
-  await run('globalThis.ledgerRecordBackup=JSON.stringify(achievementRecord);achievementRecord.unlocked.sword4=Date.now();achievementRecord.best.sword4=4;options[2].click()');
+  await run('globalThis.ledgerRecordBackup=JSON.stringify(achievementRecord);achievementRecord.unlocked.sword4=Date.now();achievementRecord.best.sword4=4;options[3].click()');
   assert(await run('game.mode==="achievements"&&!layoutBlocked&&Math.abs(gameStage.getBoundingClientRect().height-innerHeight)<2'));
   for(const style of ["hidden","charge","venom"]){
     await run('$("badgeBook").querySelector(\'.ledgerTabs [data-school="'+style+'"]\').click()');
@@ -840,7 +1045,7 @@ try{
   await run('$("badgePin").click()');
   assert(await run('!achievementRecord.featured.includes("sword4")'));
   await run('Object.assign(achievementRecord,JSON.parse(ledgerRecordBackup));achievementDirty=true;saveAchievements();menu()');
-  console.log("Landscape home and ledger passed: three entrances, touch bounds, school tabs/filtering, medal details, equip/remove.");
+  console.log("Landscape home and ledger passed: four entrances, touch bounds, school tabs/filtering, medal details, equip/remove.");
   await run('start(true)');
   await new Promise(ok=>setTimeout(ok,600));
   await run('document.querySelectorAll(".schoolMore")[1].click()');
@@ -902,11 +1107,11 @@ try{
   await rotate(568,256,"landscapePrimary",90);
   assert(await run('game.mode==="play"&&!layoutBlocked&&!$("hud").inert&&$("touch").getBoundingClientRect().height>=44'));
   await run('menu()');
-  assert(await run('options.length===3&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
+  assert(await run('options.length===4&&options.every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
   await coverReady();
   const narrowHome=await send("Page.captureScreenshot",{format:"png"});
   writeFileSync("work/home-narrow-preview.png",Buffer.from(narrowHome.data,"base64"));
-  await run('options[2].click()');
+  await run('options[3].click()');
   assert(await run('Array.from($("badgeBook").querySelectorAll(".ledgerTabs button,#badgeDetail")).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})'));
   assert(await run('Array.from($("badgeBook").querySelectorAll(".ledgerTabs button")).every(b=>b.getBoundingClientRect().bottom<=$("badgeBook").getBoundingClientRect().bottom+1)&&$("badgePin").getBoundingClientRect().bottom<=$("badgeDetail").getBoundingClientRect().bottom'));
   const narrowLedger=await send("Page.captureScreenshot",{format:"png"});
@@ -945,7 +1150,7 @@ try{
   await run(`(()=>{
     Object.assign(achievementRecord,{unlocked:{},best:{},schools:{},featured:[]});
     achievementDirty=true;saveAchievements();menu();
-    options[2].click();
+    options[3].click();
   })()`);
   assert(await run('game.mode==="achievements"&&$("badgeBook").querySelectorAll(".badgeEntry.locked").length===24&&$("badgeBook").querySelectorAll("[role=tab]").length===3'));
   const badgeBookShot=await send("Page.captureScreenshot",{format:"png"});
@@ -967,7 +1172,7 @@ try{
   assert(await run(`(()=>{
     finish(false);
     if($("runBadges").hidden||$("runBadges").querySelectorAll(".badgeEntry").length!==2)return false;
-    menu();options[2].click();
+    menu();options[3].click();
     $("badgeBook").querySelector('[data-badge="begin"]').click();
     $("badgePin").click();
     $("badgeBook").querySelector('[aria-pressed][data-badge="kills100"]').click();
