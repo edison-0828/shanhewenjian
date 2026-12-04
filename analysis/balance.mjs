@@ -1,14 +1,8 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join} from 'node:path';
-import {homedir} from 'node:os';
-import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
+import {chromium} from 'playwright';
 const root=resolve(import.meta.dirname,'..'),out=join(root,'outputs','balance');mkdirSync(out,{recursive:true});
-let chromium;
-try{({chromium}=await import('playwright'));}catch{
-  const require=createRequire(join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','develop-web-game','scripts','web_game_playwright_client.js'));
-  ({chromium}=require('playwright'));
-}
 const mode=process.argv[2]||'pilot',seeds=Number(process.argv[3]||4),maxWaves=Number(process.argv[4]||3);
 const firstSeed=Number(process.argv[5]||1);
 const browser=await chromium.launch({headless:true}),page=await browser.newPage();

@@ -1,15 +1,60 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {mkdtempSync,writeFileSync,readFileSync} from "node:fs";
+import {existsSync,mkdtempSync,writeFileSync,readFileSync} from "node:fs";
 import {createServer} from "node:http";
+import {platform} from "node:os";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 
+const WINDOWS_CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe";
+function findChrome(){
+  const fromEnv=process.env.CHROME_PATH?.trim();
+  if(fromEnv){
+    if(!existsSync(fromEnv))throw new Error("CHROME_PATH does not exist: "+fromEnv);
+    return fromEnv;
+  }
+  const local=process.env.LOCALAPPDATA||"";
+  const candidates={
+    win32:[
+      WINDOWS_CHROME,
+      "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+      local&&(local+"/Google/Chrome/Application/chrome.exe"),
+      local&&(local+"/Chromium/Application/chrome.exe")
+    ],
+    darwin:[
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
+      "/Applications/Chromium.app/Contents/MacOS/Chromium"
+    ],
+    linux:[
+      "/usr/bin/google-chrome-stable",
+      "/usr/bin/google-chrome",
+      "/usr/bin/chromium-browser",
+      "/usr/bin/chromium",
+      "/snap/bin/chromium"
+    ]
+  };
+  for(const path of (candidates[platform()]||[]).filter(Boolean)){
+    if(existsSync(path))return path;
+  }
+  throw new Error(
+    "Chrome was not found. Set CHROME_PATH to a Chrome or Chromium executable. "+
+    "On Windows, the default location is "+WINDOWS_CHROME+"."
+  );
+}
+function chromeArgs(userDataDir){
+  const args=[
+    "--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check",
+    "--remote-debugging-port=0","--user-data-dir="+userDataDir,"about:blank"
+  ];
+  if(platform()!=="win32")args.splice(4,0,"--no-sandbox","--disable-dev-shm-usage");
+  const extra=process.env.CHROME_ARGS?.trim();
+  if(extra)args.splice(args.length-1,0,...extra.split(/\s+/).filter(Boolean));
+  return args;
+}
+
 const dir=mkdtempSync(resolve("work","chrome-"));
-const chrome=spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",[
-  "--headless=new","--disable-gpu","--no-first-run","--no-default-browser-check",
-  "--remote-debugging-port=0","--user-data-dir="+dir,"about:blank"
-],{stdio:["ignore","ignore","pipe"],windowsHide:true});
+const chrome=spawn(findChrome(),chromeArgs(dir),{stdio:["ignore","ignore","pipe"],windowsHide:true});
 let ws,server;
 try{
   const endpoint=await new Promise((ok,fail)=>{

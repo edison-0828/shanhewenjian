@@ -1,3 +1,5 @@
+说明（2026-11-30）：本文件是开发过程记录，保留当时用词与产物名，不改写既有条目。游戏后来定名为「剑走偏锋」，H5 包现为 `outputs/jianzou-pianfeng-h5.zip`。下文出现的山河问鉴、山河问剑、`outputs/shanhe-wenjian-h5.zip`，以及藏峰 / 破军 / 毒王等旧流派称呼，分别对应现在的产品名和藏锋 / 血战 / 蚀骨。公共增益「破军诀」本身未改名。
+
 Original prompt: 好 先优化123（波次存档续玩、战斗辨识度、手机卡牌与触控文案）。
 
 - Plan: versioned wave-start checkpoints, visible player marker and clearer enemy warnings, concise school cards with separate detail dialog, mobile wording.
